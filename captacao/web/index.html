@@ -2527,7 +2527,7 @@ const PASSOS = [
     texto: () => "Todo imóvel novo entra em Na fila. Daí vai para Para analisar, Depois ou Descartados. Os números mostram quantos imóveis há em cada etapa.",
     extra: () => miniFluxo(FLUXO, 1) },
   { tela: "triagem", alvo: () => (estreito() ? $("abrir-gaveta") : $("filtros")), titulo: "3. Filtre até sobrar o que interessa",
-    texto: () => "Modalidade, categoria, cidade, preço, desconto, área de terreno e ordenação. A tela abre filtrada em Leilão SFI, que pode ser o extrajudicial; isso ainda precisa de confirmação." },
+    texto: () => "Modalidade, categoria, cidade, preço, desconto, área de terreno e ordenação. A tela abre filtrada no extrajudicial (Leilão SFI na Caixa, Extrajudicial nos leiloeiros), que é o foco do Ruan." },
   { tela: "triagem", alvo: () => document.querySelector(".cartao .acoes"), titulo: "4. Decida em um clique",
     texto: () => "Analisar, Depois ou Descartar. O cartão sai da lista e aparece a opção Desfazer. Tudo fica registrado; desfazer grava uma linha nova, nada é apagado.",
     extra: miniBotoes },
