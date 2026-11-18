@@ -99,6 +99,7 @@
 
   /* resultados */
   .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
+  .barra .busca-rapida { flex: 1 1 260px; order: -1; }
   .barra .total { font-size: 16px; font-weight: 600; }
   .barra .ordem-atual { color: var(--texto-3); font-size: 13.5px; }
   .abrir-gaveta { display: none; margin-left: auto; }
@@ -815,6 +816,9 @@
 
   <main id="conteudo-lista" tabindex="-1">
     <div class="barra">
+      <input class="campo busca-rapida" type="search" id="busca-rapida" maxlength="80"
+             placeholder="Buscar por matrícula, nº do imóvel, processo, endereço ou bairro"
+             aria-label="Buscar por matrícula, número do imóvel, processo, endereço ou bairro">
       <span class="total num" id="total" aria-live="polite"></span>
       <span class="ordem-atual" id="resumo-filtros"></span>
       <button type="button" class="btn abrir-gaveta" id="abrir-gaveta" aria-controls="filtros" aria-expanded="false">Filtros</button>
@@ -905,6 +909,8 @@ const ehFila = () => estado.estagio === "identificado";
 function parametros() {
   const p = new URLSearchParams();
   p.set("estagio", estado.estagio);
+  const busca = $("busca-rapida").value.trim();
+  if (busca) p.set("busca", busca);
   if (!ehFila()) { p.set("ordem", "entrada"); p.set("pagina", String(estado.pagina)); return p; }
   marcados("fonte").forEach((f) => p.append("fonte", f));
   marcados("modalidade").forEach((m) => p.append("modalidade", m));
@@ -1187,8 +1193,11 @@ $("form-filtros").addEventListener("input", (ev) => {
   clearTimeout(timerTexto); timerTexto = setTimeout(aoMudarFiltro, 350);
 });
 $("form-filtros").addEventListener("submit", (ev) => { ev.preventDefault(); clearTimeout(timerTexto); aoMudarFiltro(); });
+let timerBusca = null;
+$("busca-rapida").addEventListener("input", () => { clearTimeout(timerBusca); timerBusca = setTimeout(aoMudarFiltro, 350); });
 function limparFiltros() {
   $("form-filtros").reset();
+  $("busca-rapida").value = "";
   estado.cidades = []; desenharCidades();
   document.querySelectorAll('#form-filtros input[type="checkbox"]').forEach((c) => (c.checked = false));
   aoMudarFiltro();

@@ -3,6 +3,7 @@
 Único lugar do sistema com SQL. Implementa as portas de repositório (aplicacao/portas.py).
 """
 import json
+import re
 import sqlite3
 from datetime import datetime
 from typing import Iterable, List, Optional
@@ -341,6 +342,21 @@ class RepositorioSQLite:
             where.append("""NOT (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
                              AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
                                             AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')))""")
+        if f.busca:
+            partes, args_busca = [], []
+            termo_chave = chave(f.busca)
+            if termo_chave:
+                partes.append("(chave(endereco) LIKE ? OR chave(COALESCE(bairro, '')) LIKE ?)")
+                args_busca.extend([f"%{termo_chave}%"] * 2)
+            digitos = re.sub(r"\D", "", f.busca)
+            if digitos:
+                partes.append("""(id_fonte LIKE ? OR EXISTS(
+                    SELECT 1 FROM leiloes l WHERE l.imovel_id = imoveis.id
+                    AND (REPLACE(REPLACE(COALESCE(l.matricula, ''), '.', ''), '-', '') LIKE ?
+                         OR REPLACE(REPLACE(COALESCE(l.processo, ''), '.', ''), '-', '') LIKE ?)))""")
+                args_busca.extend([f"%{digitos}%"] * 3)
+            if partes:
+                where.append("(" + " OR ".join(partes) + ")"); args.extend(args_busca)
         cond = " AND ".join(where)
         total = self.con.execute(f"SELECT COUNT(*) FROM imoveis WHERE {cond}", args).fetchone()[0]
         linhas = self.con.execute(

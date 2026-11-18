@@ -58,6 +58,13 @@ class Leilao(unittest.TestCase):
         self.assertEqual(triagem.listar(self.repo, q(fonte="caixa"))["total"], 0)
         self.assertEqual(triagem.opcoes(self.repo)["fontes"], [{"valor": "leiloeiro_x", "n": 3}])
 
+    def test_busca_por_matricula_processo_ou_numero(self):
+        self.assertEqual(triagem.listar(self.repo, q(busca="16.627"))["total"], 2)       # matrícula de A e B
+        self.assertEqual(triagem.listar(self.repo, q(busca="16627"))["total"], 2)         # sem pontuação
+        self.assertEqual({i["id_fonte"] for i in triagem.listar(self.repo, q(busca="000123"))["itens"]}, {"A", "B"})
+        self.assertEqual(triagem.listar(self.repo, q(busca="rua a"))["total"], 1)
+        self.assertEqual(triagem.listar(self.repo, q(busca="  "))["total"], 2)             # em branco não filtra
+
     def test_nova_coleta_substitui_pracas(self):
         self.repo.gravar_coleta("leiloeiro_x", "SP", "teste", [lote("A", [(1, "2099-03-01T10:00", 180000.0)])])
         lei = self.repo.buscar_imovel(self.id_de("A"))["leilao"]

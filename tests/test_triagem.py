@@ -65,6 +65,12 @@ class Listar(unittest.TestCase):
         self.assertEqual(triagem.listar(self.con, q(sem_alertas=1))["total"], 119)
         self.assertEqual(triagem.listar(self.con, q(estagio="analisar"))["total"], 0)
 
+    def test_busca_por_numero_do_imovel_ou_endereco(self):
+        self.assertEqual(triagem.listar(self.con, q(busca="1005"))["total"], 1)           # id_fonte = "1005"
+        self.assertEqual(triagem.listar(self.con, q(busca="RUA 63"))["total"], 1)
+        self.assertEqual(triagem.listar(self.con, q(busca="centro"))["total"], 120)       # bairro de todos
+        self.assertEqual(triagem.listar(self.con, q(busca="não existe isso"))["total"], 0)
+
     def test_ordem_de_entrada_e_pilha(self):
         ids = [r[0] for r in self.con.con.execute("SELECT id FROM imoveis ORDER BY id LIMIT 3")] if hasattr(self.con, "con") else None
         repo = self.con if hasattr(self.con, "con") else None
