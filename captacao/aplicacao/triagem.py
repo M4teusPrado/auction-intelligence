@@ -16,7 +16,7 @@ from .portas import EntradaInvalida, FiltroImoveis, NaoEncontrado, RepositorioDe
 POR_PAGINA = 50
 CATEGORIAS_VALIDAS = sorted(set(CATEGORIAS.values()) | {"outros"})
 PARAMS_LISTA = {"estagio", "fonte", "modalidade", "categoria", "cidade", "preco_min", "preco_max",
-                "desconto_min", "area_terreno_min", "sem_alertas", "ordem", "pagina"}
+                "desconto_min", "area_terreno_min", "sem_alertas", "mostrar_leiloes_encerrados", "ordem", "pagina"}
 MULTIPLOS = {"fonte", "modalidade", "categoria", "cidade"}
 NOTA_MAX = 1000
 
@@ -86,6 +86,7 @@ def filtro_da_tela(params: Dict[str, List[str]]) -> FiltroImoveis:
     f.preco_min, f.preco_max = _numero(params, "preco_min"), _numero(params, "preco_max")
     f.desconto_min, f.area_terreno_min = _numero(params, "desconto_min"), _numero(params, "area_terreno_min")
     f.sem_alertas = _booleano(params, "sem_alertas")
+    f.mostrar_leiloes_encerrados = _booleano(params, "mostrar_leiloes_encerrados")
     f.ordem = _um(params, "ordem") or "desconto"
     if f.ordem not in ORDENACOES:
         raise EntradaInvalida("ordem inválida: use " + ", ".join(ORDENACOES))

@@ -99,6 +99,7 @@ class FiltroImoveis:
     desconto_min: Optional[float] = None
     area_terreno_min: Optional[float] = None
     sem_alertas: bool = False
+    mostrar_leiloes_encerrados: bool = False
     ordem: str = "desconto"               # uma de dominio.analise.ORDENACOES
     limite: int = 50
     deslocamento: int = 0

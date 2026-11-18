@@ -47,9 +47,14 @@ class Leilao(unittest.TestCase):
         self.assertIsNone(self.repo.buscar_imovel(self.id_de("C"))["proxima_praca"])
 
     def test_ordem_por_leilao_mais_proximo_e_filtro_de_fonte(self):
+        # por padrão, leilão com todas as praças já passadas (C) fica fora da lista
         r = triagem.listar(self.repo, q(ordem="leilao"))
+        self.assertEqual([i["id_fonte"] for i in r["itens"]], ["B", "A"])
+        self.assertTrue(self.repo.buscar_imovel(self.id_de("C"))["leilao_encerrado"])
+        self.assertFalse(self.repo.buscar_imovel(self.id_de("A"))["leilao_encerrado"])
+        r = triagem.listar(self.repo, q(ordem="leilao", mostrar_leiloes_encerrados="1"))
         self.assertEqual([i["id_fonte"] for i in r["itens"]], ["B", "A", "C"])      # sem praça futura vai para o fim
-        self.assertEqual(triagem.listar(self.repo, q(fonte="leiloeiro_x"))["total"], 3)
+        self.assertEqual(triagem.listar(self.repo, q(fonte="leiloeiro_x", mostrar_leiloes_encerrados="1"))["total"], 3)
         self.assertEqual(triagem.listar(self.repo, q(fonte="caixa"))["total"], 0)
         self.assertEqual(triagem.opcoes(self.repo)["fontes"], [{"valor": "leiloeiro_x", "n": 3}])
 

@@ -798,6 +798,7 @@
       </div>
       <div class="bloco">
         <label class="opcao"><input type="checkbox" id="f-sem-alertas" name="sem_alertas"> Esconder imóveis com alerta</label>
+        <label class="opcao"><input type="checkbox" id="f-mostrar-encerrados" name="mostrar_leiloes_encerrados"> Mostrar leilões já encerrados</label>
       </div>
       <div class="bloco">
         <label class="rotulo-campo" for="f-ordem">Ordenar por</label>
@@ -917,6 +918,7 @@ function parametros() {
     if (v) p.set(nome, v);
   }
   if ($("f-sem-alertas").checked) p.set("sem_alertas", "1");
+  if ($("f-mostrar-encerrados").checked) p.set("mostrar_leiloes_encerrados", "1");
   p.set("ordem", $("f-ordem").value);
   p.set("pagina", String(estado.pagina));
   return p;

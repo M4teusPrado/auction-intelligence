@@ -337,6 +337,10 @@ class RepositorioSQLite:
                 where.append(expr); args.append(valor)
         if f.sem_alertas:
             where.append("COALESCE(alertas, '') = ''")
+        if not f.mostrar_leiloes_encerrados:
+            where.append("""NOT (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
+                             AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
+                                            AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')))""")
         cond = " AND ".join(where)
         total = self.con.execute(f"SELECT COUNT(*) FROM imoveis WHERE {cond}", args).fetchone()[0]
         linhas = self.con.execute(
