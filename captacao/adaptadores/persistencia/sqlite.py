@@ -288,7 +288,11 @@ class RepositorioSQLite:
       (SELECT comitente FROM leiloes l WHERE l.imovel_id = imoveis.id) AS comitente,
       (SELECT MIN(data) FROM pracas p WHERE p.imovel_id = imoveis.id AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')) AS proxima_praca,
       (SELECT valor FROM pracas p WHERE p.imovel_id = imoveis.id AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime') ORDER BY p.data LIMIT 1)
-        AS proxima_praca_valor
+        AS proxima_praca_valor,
+      (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
+       AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
+                      AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')))
+        AS leilao_encerrado
     """
     _ORDENS = {   # nulos sempre no fim; id desempata para a paginação ser estável
         "desconto": "desconto_pct IS NULL, desconto_pct DESC, id",
@@ -303,6 +307,7 @@ class RepositorioSQLite:
     def _imovel(r) -> dict:
         d = dict(r)
         d["alertas"] = [a for a in (d.get("alertas") or "").split(",") if a]
+        d["leilao_encerrado"] = bool(d.get("leilao_encerrado"))
         return d
 
     def listar_imoveis(self, f) -> tuple:
