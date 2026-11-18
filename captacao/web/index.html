@@ -36,6 +36,11 @@
   :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
   button, input, select, textarea { font: inherit; color: inherit; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pular {
+    position: absolute; left: -9999px; top: 0; z-index: 50; background: var(--destaque); color: #fff;
+    padding: 10px 16px; border-radius: 0 0 8px 0; font-weight: 600; text-decoration: none;
+  }
+  .pular:focus-visible { left: 0; }
 
   /* topo */
   header.topo { background: var(--superficie); border-bottom: 1px solid var(--borda); }
@@ -732,6 +737,7 @@
 </style>
 </head>
 <body>
+<a class="pular" id="pular-conteudo" href="#conteudo-lista">Pular para os resultados</a>
 <header class="topo">
   <div class="topo-interno">
     <div class="marca">
@@ -806,7 +812,7 @@
     </form>
   </aside>
 
-  <main>
+  <main id="conteudo-lista" tabindex="-1">
     <div class="barra">
       <span class="total num" id="total" aria-live="polite"></span>
       <span class="ordem-atual" id="resumo-filtros"></span>
@@ -961,6 +967,13 @@ $("abas").addEventListener("keydown", (ev) => {
   const i = ESTAGIOS.findIndex((e) => e.id === estado.estagio);
   const passo = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
   if (passo) { ev.preventDefault(); trocarAba(ESTAGIOS[(i + passo + 4) % 4].id); }
+});
+
+/* ---------- pular para o conteúdo (acessibilidade): foca a lista ou a ficha, o que estiver visível ---------- */
+$("pular-conteudo").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  const alvo = $("vista-ficha").hidden ? $("conteudo-lista") : $("conteudo-ficha");
+  if (alvo) alvo.focus();
 });
 
 /* ---------- lista ---------- */
@@ -1256,7 +1269,7 @@ function desenharFicha(d) {
   const topo = el("header", { class: "ficha-topo" },
     el("div", { class: "ft-esq" },
       el("span", { class: "categoria" }, im.categoria || "?", el("span", { class: "tipo", text: im.tipo && im.tipo !== im.categoria ? ` · ${im.tipo}` : "" })),
-      el("h2", {}, im.cidade, im.bairro ? el("span", { class: "bairro-t", text: ` · ${im.bairro}` }) : null),
+      el("h2", { id: "conteudo-ficha", tabindex: "-1" }, im.cidade, im.bairro ? el("span", { class: "bairro-t", text: ` · ${im.bairro}` }) : null),
       el("div", { class: "endereco", text: im.endereco || "endereço não informado" })),
     el("div", { class: "ft-dir" },
       el("div", { class: "preco num" }, im.preco == null ? "preço não informado" : brl.format(im.preco)),
