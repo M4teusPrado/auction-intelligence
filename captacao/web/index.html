@@ -197,6 +197,8 @@
   .voltar { display: inline-block; color: var(--destaque-escuro); font-weight: 600; text-decoration: none; padding: 4px 0; }
   .voltar:hover { text-decoration: underline; }
   .ficha-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; align-items: flex-end; margin: 8px 0 16px; }
+  .ficha-veredito { margin: 0 0 16px; }
+  .ficha-veredito:empty { display: none; }
   .ft-esq { display: grid; gap: 2px; min-width: 0; }
   .ficha-topo h2 { margin: 0; font-size: 23px; letter-spacing: -.01em; }
   .bairro-t { font-weight: 400; color: var(--texto-2); }
@@ -579,7 +581,8 @@
   .ff-passos button span { font-size: 11px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #eceeeb; }
   .ff-passos button[aria-current="step"] { color: var(--destaque-escuro); font-weight: 650; background: var(--destaque-claro); }
   .ff-passos button[aria-current="step"] span { background: var(--destaque); color: #fff; }
-  .ff-prog { font-size: 13px; color: var(--texto-2); padding: 3px 8px; border-radius: 999px; background: #eceeeb; }
+  .ff-prog { font-size: 13px; color: var(--texto-2); padding: 3px 8px; border-radius: 999px; background: #eceeeb;
+             max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
   .ff-prog:empty { display: none; }
   @media (max-width: 760px) { .ff-passos button { font-size: 0; padding: 6px; } .ff-passos button span { font-size: 11px; } .ff-imovel span { display: none; } }
   .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
@@ -1338,7 +1341,8 @@ function desenharFicha(d) {
     if (passo) { ev.preventDefault(); const n = ABAS_FICHA[(i + passo + 4) % 4].id; abaFicha(n); $(`fa-${n}`).focus(); }
   });
   const paineis = [painelImovel(d), painelInvestigar(d), painelSimular(d), painelDecidir(d)];
-  $("vista-ficha").replaceChildren(barraFicha(d), el("a", { class: "voltar", href: "#/", text: "← Voltar para a triagem" }), topo, abas, ...paineis);
+  const veredito = el("section", { class: "ficha-veredito", id: "ficha-veredito", "aria-label": "Resumo rápido" });
+  $("vista-ficha").replaceChildren(barraFicha(d), el("a", { class: "voltar", href: "#/", text: "← Voltar para a triagem" }), topo, veredito, abas, ...paineis);
   abaFicha(fichaEstado.aba);
   ligarBarraFicha();
   atualizarStatusAbas();
@@ -1366,9 +1370,20 @@ function atualizarStatusAbas() {
   const inv = d.investigacao, feitos = inv.filter((i) => i.status !== "pendente").length, imp = inv.filter((i) => i.status === "impeditivo").length;
   st("investigar", imp ? `${imp} impeditivo${imp > 1 ? "s" : ""}` : `${feitos} de ${inv.length} conferidos`, imp ? "ruim" : feitos === inv.length ? "bom" : "");
   const r = fichaEstado.ultimo;
-  st("simular", !r ? "…" : !r.venda ? "falta o valor de venda" : `${r.venda.lucro < 0 ? "prejuízo" : "lucro"} ${rs(r.venda.lucro)}`,
-     !r || !r.venda ? "atencao" : r.venda.lucro < 0 ? "ruim" : "bom");
+  const simTexto = !r ? "…" : !r.venda ? "falta o valor de venda" : `${r.venda.lucro < 0 ? "prejuízo" : "lucro"} ${rs(r.venda.lucro)}`;
+  st("simular", simTexto, !r || !r.venda ? "atencao" : r.venda.lucro < 0 ? "ruim" : "bom");
   st("decidir", NOME_ESTAGIO[d.imovel.estagio]);
+
+  const veredito = $("ficha-veredito");
+  if (veredito) veredito.replaceChildren(elQuadro([
+    { tom: imp ? "impeditivo" : feitos === inv.length ? "ok" : "sem_informacao",
+      rot: "Investigação", valor: imp ? `${imp} impeditivo${imp > 1 ? "s" : ""}` : `${feitos}/${inv.length} conferidos` },
+    { tom: !r || !r.venda ? "sem_informacao" : r.venda.lucro < 0 ? "impeditivo" : "ok",
+      rot: "Simulação", valor: simTexto },
+    { tom: "sem_informacao", rot: "Estágio", valor: NOME_ESTAGIO[d.imovel.estagio] },
+  ]));
+  const fixa = $("ff-prog");
+  if (fixa) fixa.textContent = `${feitos}/${inv.length} conferidos · ${simTexto}`;
 }
 
 /* passo 1: o imóvel */
@@ -1545,6 +1560,13 @@ function painelDoc(abrir) {
 }
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && leitor.aberto && !$("vista-ficha").hidden) painelDoc(false); });
 
+/* grade de blocos coloridos (tom-ok/atencao/impeditivo/sem_informacao): reaproveitada pelo resumo
+   da investigação e pela faixa de veredito da ficha. tiles: [{tom, rot, valor}] */
+function elQuadro(tiles) {
+  return el("dl", { class: "quadro" }, tiles.map((t) =>
+    el("div", { class: `q tom-${t.tom}` }, el("dt", { text: t.rot }), el("dd", { text: t.valor }))));
+}
+
 /* topo: o que decide em 10 segundos, e a ação principal (gerar o parecer / aceitar as sugestões) */
 function resumoInvestigacao(d) {
   const p = lerParecer(d), ia = d.ia || {}, q = p && p.quadro;
@@ -1579,9 +1601,8 @@ function resumoInvestigacao(d) {
       } catch (e) { barra.el.remove(); barra.parar(); msg.classList.add("erro"); msg.textContent = e.message; gerar.disabled = false; gerar.textContent = rotulo; }
     } });
   // quadro rápido: 3 respostas curtas (do parecer)
-  const quadro = q ? el("dl", { class: "quadro" }, Object.entries(QUADRO).map(([k, def]) =>
-    el("div", { class: `q tom-${TOM_QUADRO[q[k]] || "sem_informacao"}` }, el("dt", { text: def.rot }), el("dd", { text: def.txt[q[k]] || q[k] }))))
-    : null;
+  const quadro = q ? elQuadro(Object.entries(QUADRO).map(([k, def]) =>
+    ({ tom: TOM_QUADRO[q[k]] || "sem_informacao", rot: def.rot, valor: def.txt[q[k]] || q[k] }))) : null;
   // contagem das sugestões e "aceitar todas"
   const conts = {}; for (const x of (p && p.itens) || []) conts[x.situacao_sugerida] = (conts[x.situacao_sugerida] || 0) + 1;
   const pendentes = () => d.investigacao.filter((it) => it.status === "pendente" && (sugestaoDo(d, it.item) || {}).situacao_sugerida
@@ -1624,8 +1645,7 @@ function atualizarProgresso() {
   alvo.replaceChildren(
     el("div", { class: "barra-prog", role: "img", "aria-label": `${feitos} de ${n} conferidos` }, inv.map((i) => el("i", { class: i.status }))),
     el("span", { class: "num", text: feitos === n ? "Checklist completo" : `${feitos} de ${n} conferidos` }));
-  const fixa = $("ff-prog"); if (fixa) fixa.textContent = `${feitos}/${n} conferidos`;
-  atualizarStatusAbas();
+  atualizarStatusAbas();           // também atualiza a faixa de veredito e a barra fixa (ff-prog)
   atualizarResumoAcoes();
 }
 
