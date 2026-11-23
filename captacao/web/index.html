@@ -627,7 +627,8 @@
   .ajustar[open] summary { margin-bottom: 6px; }
   .aviso-exemplo { margin: 0 0 6px; font-size: 13px; color: var(--alerta); }
   .grupo-custo { border-top: 1px solid var(--borda); padding-top: 8px; margin-top: 8px; }
-  .grupo-custo h4 { margin: 0 0 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); }
+  .grupo-custo h4 { margin: 0 0 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2);
+                    display: flex; align-items: center; gap: 6px; }
   .premissa { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 2px 12px; padding: 4px 0; align-items: center; }
   .premissa .rot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
   .exemplo { font-size: 11px; font-weight: 650; color: var(--alerta); background: var(--alerta-fundo); border-radius: 4px; padding: 0 5px; }
@@ -645,6 +646,8 @@
   .pode-dar small { color: var(--destaque-escuro); }
   .pode-dar b { font-size: 26px; color: var(--destaque-escuro); letter-spacing: -.01em; }
   .pode-dar.ruim { background: var(--erro-fundo); } .pode-dar.ruim b { color: var(--erro); font-size: 17px; }
+  .resumo-financ { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--texto-2); }
+  .resumo-financ b { color: var(--texto); font-weight: 650; }
   .pode-dar.vazio { background: #f5f7f4; }
   .falta { display: grid; gap: 2px; background: var(--alerta-fundo); border-radius: 8px; padding: 12px; }
   .falta small { color: var(--alerta); } .falta b { font-size: 19px; } .falta span { font-size: 14px; color: var(--texto-2); }
@@ -2361,6 +2364,17 @@ function linhaOpcao(o, inicial, opcoes) {
     onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
   return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: o.rotulo }), b), caixa, ajuda);
 }
+/* linha de premissa sem botão de ajuda próprio: usada em grupos que já têm uma ajuda única no cabeçalho */
+function linhaSimples(id, rotulo, caixa, etiqueta) {
+  return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: rotulo }), etiqueta), caixa);
+}
+function grupoComAjuda(id, titulo, explicacao, filhos) {
+  const idAjuda = `aj-grupo-${id}`;
+  const ajuda = el("div", { class: "explica", id: idAjuda, hidden: true, text: explicacao });
+  const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${titulo}`, text: "?",
+    onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
+  return el("div", { class: "grupo-custo", id }, el("h4", {}, el("span", { text: titulo }), b), ajuda, filhos);
+}
 function painelSimular(d) {
   const im = d.imovel;
   const inicial = { ...d.premissas_padrao, ...(d.simulacao_salva ? d.simulacao_salva.premissas : {}) };
@@ -2381,12 +2395,16 @@ function painelSimular(d) {
     return el("div", { class: "pergunta" }, el("label", { for: id }, el("span", { class: "pn num", text: String(i + 1) }), q.texto), caixa,
       el("span", { class: "dica", text: dicas[q.chave] }));
   }));
-  const grupoFinanciamento = el("div", { class: "grupo-custo", id: "grupo-financiamento" },
-    el("h4", { text: "Financiamento" }),
-    linhaCusto(d, porChave.entrada_pct, inicial, campos), linhaCusto(d, porChave.parcelas, inicial, campos),
-    linhaOpcao(porChaveOpcao.sistema_amortizacao, inicial, opcoes),
-    linhaCusto(d, porChave.juros_mes_pct, inicial, campos), linhaCusto(d, porChave.correcao_pct, inicial, campos),
-    linhaOpcao(porChaveOpcao.periodo_correcao, inicial, opcoes));
+  const linhaFin = (p) => { const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false); return linhaSimples(id, p.rotulo, caixa, etiqueta); };
+  const linhaFinOpcao = (o) => { const { id, caixa } = entradaOpcao(o, inicial[o.chave], opcoes); return linhaSimples(id, o.rotulo, caixa); };
+  const grupoFinanciamento = grupoComAjuda("grupo-financiamento", "Financiamento",
+    "Entrada paga na arrematação; o restante é parcelado ou financiado nas parcelas seguintes, com juros e, se "
+    + "houver, correção monetária sobre o saldo devedor. SAC: parcela cai com o tempo. PRICE: parcela fixa do "
+    + "início ao fim. Se as parcelas não terminam até o prazo de venda, o saldo devedor é pago com o dinheiro da venda.",
+    [linhaFin(porChave.entrada_pct), linhaFin(porChave.parcelas),
+     linhaFinOpcao(porChaveOpcao.sistema_amortizacao),
+     linhaFin(porChave.juros_mes_pct), linhaFin(porChave.correcao_pct),
+     linhaFinOpcao(porChaveOpcao.periodo_correcao)]);
   const custos = el("details", { class: "ajustar", id: "ajustar-custos" },
     el("summary", {}, el("b", { text: "Ajustar custos" }), el("span", { id: "ajustar-resumo", class: "num" })),
     el("p", { class: "aviso-exemplo", text: "Os valores marcados como exemplo são referências a confirmar com o Ruan." }),
@@ -2458,6 +2476,13 @@ function desenharResultado(r) {
     el("div", { class: "lucro " + (perda ? "ruim" : "bom") }, el("small", { text: perda ? "Prejuízo" : "Lucro líquido" }), el("b", { class: "num", text: rs(v.lucro) }),
       el("span", { class: "num", text: v.roi_pct == null ? "" : `Retorno de ${pct.format(v.roi_pct)}% · TIR ${pct.format(v.tir_aa_pct ?? 0)}% a.a. em ${p.prazo_meses} meses` })),
   ];
+  if (r.financiamento) {
+    const f = r.financiamento, mesma = f.parcela_1 === f.parcela_ultima;
+    partes.push(el("div", { class: "resumo-financ num" },
+      el("span", {}, "Entrada ", el("b", { text: rs(f.valor_entrada) })),
+      el("span", {}, "parcela ", el("b", { text: mesma ? rs(f.parcela_1) : `${rs(f.parcela_1)} → ${rs(f.parcela_ultima)}` }), "/mês"),
+      v.saldo_devedor_na_venda ? el("span", {}, "saldo na venda ", el("b", { text: rs(v.saldo_devedor_na_venda) })) : null));
+  }
   if (r.lance_maximo != null) {
     const folga = r.lance_maximo - p.lance;
     partes.push(el("div", { class: "pode-dar" }, el("small", { text: "Pode dar até" }), el("b", { class: "num", text: rs(r.lance_maximo) }),
