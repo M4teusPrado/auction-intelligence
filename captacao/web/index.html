@@ -222,7 +222,20 @@
   .ficha-aba[aria-selected="true"] .n { background: var(--destaque); border-color: var(--destaque); color: #fff; }
   .painel { background: var(--superficie); border: 1px solid var(--borda); border-top: 0; border-radius: 0 0 var(--raio) var(--raio); padding: 22px 24px; }
   .proximo-passo { display: flex; justify-content: flex-end; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--borda); }
-  .intro { margin: 0 0 14px; color: var(--texto-2); }
+  .intro { margin: 0 0 14px; color: var(--texto-2); font-size: 14px; line-height: 1.5; max-width: 70ch; }
+  .intro b { color: var(--texto); font-weight: 650; }
+  .nudge-tour {
+    position: fixed; top: 16px; right: 16px; z-index: 35; max-width: min(360px, calc(100vw - 32px));
+    background: var(--destaque-claro); color: var(--destaque-escuro); border: 1px solid #c9d8d3;
+    border-radius: 10px; padding: 10px 8px 10px 14px; display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.14); font-size: 13.5px;
+  }
+  .nudge-tour span { flex: 1; }
+  .nudge-tour .btn { min-height: 30px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+  .nudge-fechar { appearance: none; background: none; border: 0; color: var(--destaque-escuro); cursor: pointer; font-size: 18px; padding: 2px 6px; line-height: 1; flex: none; }
+  @media (max-width: 560px) {
+    .nudge-tour { left: 16px; right: 16px; max-width: none; top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  }
 
   /* passo 1 */
   .frase-imovel { font-size: 17px; margin: 0 0 16px; max-width: 70ch; }
@@ -834,6 +847,9 @@
   </aside>
 
   <main id="conteudo-lista" tabindex="-1">
+    <p class="intro">Cada imóvel passa pelas mesmas 4 etapas dentro da ficha: o imóvel, investigar, simular e decidir.
+      As abas acima mostram onde cada um está — clique num card pra abrir a ficha e decidir se ele segue
+      <b>para analisar</b>, fica <b>para depois</b>, ou é <b>descartado</b>.</p>
     <div class="barra">
       <input class="campo busca-rapida" type="search" id="busca-rapida" maxlength="80"
              placeholder="Buscar por matrícula, nº do imóvel, processo, endereço ou bairro"
@@ -849,6 +865,12 @@
       <button type="button" class="btn" id="proxima">Próxima</button>
     </nav>
   </main>
+</div>
+
+<div class="nudge-tour" id="nudge-tour" role="status" hidden>
+  <span>Primeira vez aqui? <b>Como funciona</b> explica o fluxo todo em poucos passos.</span>
+  <button type="button" class="btn btn-texto" id="nudge-tour-ver">Ver agora</button>
+  <button type="button" class="nudge-fechar" id="nudge-tour-fechar" aria-label="Fechar aviso">×</button>
 </div>
 
 <div class="aviso" id="aviso" role="status" hidden>
@@ -2787,11 +2809,16 @@ $("importar-painel").addEventListener("submit", async (ev) => {
   } catch (e) { msg.className = "importar-dica erro"; msg.textContent = e.message; }
   finally { b.disabled = false; b.textContent = "Importar"; }
 });
+$("nudge-tour-ver").addEventListener("click", () => { $("nudge-tour").hidden = true; iniciarTour(); });
+$("nudge-tour-fechar").addEventListener("click", () => { $("nudge-tour").hidden = true; });
 iniciar().then(async () => {
   if (location.hash) rota();
   let visto = false;
   try { visto = localStorage.getItem("tour-visto") === "1"; } catch (e) { visto = true; }
-  if (!visto && !naFicha() && await esperar(() => document.querySelector(".cartao") || document.querySelector(".vazio"))) iniciarTour();
+  if (visto) return;
+  // quem chega direto numa ficha (link compartilhado) não vê o tour completo de supetão — só a oferta.
+  if (naFicha()) { $("nudge-tour").hidden = false; return; }
+  if (await esperar(() => document.querySelector(".cartao") || document.querySelector(".vazio"))) iniciarTour();
 });
 </script>
 </body>
