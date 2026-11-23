@@ -2336,7 +2336,7 @@ function entradaOpcao(o, valorInicial, opcoes) {
   const select = el("select", { id, class: "campo" },
     o.valores.map((v) => el("option", { value: v, text: (NOME_OPCAO[o.chave] || {})[v] || v, selected: v === valorInicial })));
   opcoes[o.chave] = { select };
-  select.addEventListener("change", () => { atualizarVisibilidadeFinanciamento(); simularAgora(); });
+  select.addEventListener("change", () => { atualizarVisibilidadeFinanciamento(); marcarExemplos(); simularAgora(); });
   return { id, caixa: select };
 }
 function atualizarVisibilidadeFinanciamento() {
@@ -2355,14 +2355,6 @@ function linhaCusto(d, p, inicial, campos) {
   const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${p.rotulo}`, text: "?",
     onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
   return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: p.rotulo }), b, etiqueta), caixa, ajuda);
-}
-function linhaOpcao(o, inicial, opcoes) {
-  const { id, caixa } = entradaOpcao(o, inicial[o.chave], opcoes);
-  const idAjuda = `aj-${o.chave}`;
-  const ajuda = el("div", { class: "explica", id: idAjuda, hidden: true, text: o.explicacao });
-  const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${o.rotulo}`, text: "?",
-    onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
-  return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: o.rotulo }), b), caixa, ajuda);
 }
 /* linha de premissa sem botão de ajuda próprio: usada em grupos que já têm uma ajuda única no cabeçalho */
 function linhaSimples(id, rotulo, caixa, etiqueta) {
@@ -2632,8 +2624,8 @@ const PASSOS = [
   { tela: "ficha", aba: "investigar", alvo: () => document.querySelector("#painel-investigar .inv-item"), titulo: "8. Investigue item por item",
     texto: () => "Para cada ponto, marque OK, Atenção, Impeditivo ou Não se aplica e anote o que encontrou. Matrícula e edital podem ser anexados no próprio item.",
     extra: miniChecklist },
-  { tela: "ficha", aba: "simular", alvo: () => document.querySelector("#painel-simular .sim-grade"), titulo: "9. Responda três perguntas",
-    texto: () => "Quanto vai dar de lance, por quanto acha que vende e quanto quer ganhar. O resultado aparece ao lado na hora, com o lance máximo. Taxas e custos ficam em Ajustar custos.",
+  { tela: "ficha", aba: "simular", alvo: () => document.querySelector("#painel-simular .sim-grade"), titulo: "9. Responda quatro perguntas",
+    texto: () => "Quanto vai dar de lance, por quanto acha que vende, como vai pagar (à vista, parcelado ou financiado) e quanto quer ganhar. O resultado aparece ao lado na hora, com o lance máximo. Taxas, custos e financiamento ficam em Ajustar custos.",
     extra: miniConta },
   { tela: "ficha", aba: "decidir", alvo: () => $("painel-decidir"), titulo: "10. Decida com tudo à vista",
     texto: () => "O resumo junta impeditivos, pontos de atenção e o resultado da simulação. Escolha seguir, deixar para depois ou descartar, com uma nota se quiser." },
