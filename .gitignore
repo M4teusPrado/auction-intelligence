@@ -9,3 +9,4 @@ backups/
 anexos/
 .venv/
 cache_web/
+logs/

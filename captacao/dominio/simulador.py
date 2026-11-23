@@ -39,6 +39,28 @@ PREMISSAS = {
               "Confirmar com contador.", "venda"),
     "meta_roi_pct": ("Retorno mínimo desejado", "%", None,
               "Opcional. Com ele o simulador calcula o lance máximo que ainda atinge esse retorno.", "venda"),
+    "entrada_pct": ("Entrada", "%", 20.0,
+              "Percentual do lance pago na arrematação; o restante é parcelado/financiado. "
+              "Sem efeito na modalidade à vista (sempre 100%).", "financiamento"),
+    "parcelas": ("Número de parcelas", "meses", 12.0,
+              "Quantidade de parcelas mensais do parcelamento judicial ou financiamento. "
+              "Sem efeito na modalidade à vista.", "financiamento"),
+    "juros_mes_pct": ("Juros ao mês", "%", 0.0,
+              "Taxa de juros mensal do parcelamento/financiamento. Sem efeito na modalidade à vista.", "financiamento"),
+    "correcao_pct": ("Correção monetária", "%", 0.0,
+              "Percentual de correção do saldo devedor por período (ver período da correção), além dos "
+              "juros. Sem efeito na modalidade à vista.", "financiamento"),
+}
+# chave: (rótulo, valores possíveis, padrão, explicação) — escolha entre opções, não número.
+OPCOES = {
+    "modalidade_compra": ("Modalidade de compra", ["vista", "parcelado", "financiado"], "vista",
+              "À vista: paga o lance todo na arrematação. Parcelado: parcelamento judicial do próprio "
+              "processo (condições no edital). Financiado: financiamento bancário após a arrematação. "
+              "Parcelado e financiado usam a mesma conta (entrada, parcelas, juros, sistema)."),
+    "sistema_amortizacao": ("Sistema de amortização", ["SAC", "PRICE"], "SAC",
+              "SAC: amortização fixa, parcela cai com o tempo. PRICE: parcela fixa do início ao fim."),
+    "periodo_correcao": ("Período da correção monetária", ["mensal", "anual"], "mensal",
+              "Com que frequência a correção monetária é aplicada ao saldo devedor."),
 }
 PERCENTUAIS = {k for k, v in PREMISSAS.items() if v[1] == "%" and k != "meta_roi_pct"}
 LIMITE = 1e10
@@ -51,6 +73,7 @@ class PremissaInvalida(ValueError):
 def padrao_para(imovel: dict) -> Dict[str, Optional[float]]:
     """Premissas padrão preenchidas com o que a fonte informa sobre o imóvel."""
     p = {k: v[2] for k, v in PREMISSAS.items()}
+    p.update({k: v[2] for k, v in OPCOES.items()})
     p["lance"] = imovel.get("preco")
     p["area_reforma"] = imovel.get("area_privativa") or imovel.get("area_total")
     lei = imovel.get("leilao") or {}
@@ -62,10 +85,15 @@ def padrao_para(imovel: dict) -> Dict[str, Optional[float]]:
 def validar(premissas) -> Dict[str, Optional[float]]:
     if not isinstance(premissas, dict):
         raise PremissaInvalida("premissas devem ser um objeto")
-    extras = set(premissas) - set(PREMISSAS)
+    extras = set(premissas) - set(PREMISSAS) - set(OPCOES)
     if extras:
         raise PremissaInvalida("premissa desconhecida: " + ", ".join(sorted(extras)))
     p = {}
+    for k, (rotulo, valores, padrao, _) in OPCOES.items():
+        v = premissas.get(k, padrao)
+        if v not in valores:
+            raise PremissaInvalida(f"{rotulo}: use um de: " + ", ".join(valores))
+        p[k] = v
     for k, (rotulo, unidade, padrao, _, _) in PREMISSAS.items():
         v = premissas.get(k, padrao)
         if v is None or v == "":
@@ -83,10 +111,66 @@ def validar(premissas) -> Dict[str, Optional[float]]:
         p[k] = v
     if p["prazo_meses"] is None or not 1 <= p["prazo_meses"] <= 120:
         raise PremissaInvalida("Prazo até a venda: entre 1 e 120 meses")
+    if p["modalidade_compra"] != "vista" and (p["parcelas"] is None or not 1 <= p["parcelas"] <= 600):
+        raise PremissaInvalida("Número de parcelas: entre 1 e 600 para parcelado ou financiado")
     for k in PREMISSAS:
         if PREMISSAS[k][2] is not None and p[k] is None:
             raise PremissaInvalida(f"{PREMISSAS[k][0]}: informe um valor")
     return p
+
+
+def _parcela_price(principal: float, n: int, juros: float) -> float:
+    if n <= 0:
+        return 0.0
+    if juros == 0:
+        return principal / n
+    fator = (1 + juros) ** n
+    return principal * juros * fator / (fator - 1)
+
+
+def _tabela_amortizacao(principal: float, n: int, juros: float, sistema: str,
+                         correcao: float, periodo_correcao: str) -> list:
+    """Uma linha por mês (1..n): parcela, juros, amortização, correção aplicada e saldo após o mês.
+    SAC: amortização constante, parcela cai. PRICE: parcela constante. A correção monetária incide
+    sobre o saldo devedor no início do período (mensal: todo mês; anual: só nos múltiplos de 12),
+    antes do cálculo dos juros do mês — a mesma ordem usada no SFH/SFI."""
+    linhas, saldo = [], principal
+    amort_fixa = principal / n if n > 0 else 0.0
+    parcela_fixa = _parcela_price(principal, n, juros) if sistema == "PRICE" else None
+    for mes in range(1, n + 1):
+        correcao_mes = 0.0
+        if correcao > 0 and (periodo_correcao == "mensal" or mes % 12 == 0):
+            correcao_mes = saldo * correcao
+            saldo += correcao_mes
+        juros_mes = saldo * juros
+        if sistema == "PRICE":
+            parcela, amort = parcela_fixa, parcela_fixa - juros_mes
+        else:
+            amort, parcela = amort_fixa, amort_fixa + juros_mes
+        saldo = max(0.0, saldo - amort)
+        linhas.append({"mes": mes, "parcela": round(parcela, 2), "juros": round(juros_mes, 2),
+                        "amortizacao": round(amort, 2), "correcao": round(correcao_mes, 2),
+                        "saldo": round(saldo, 2)})
+    return linhas
+
+
+def _tir_mensal(fluxos: list) -> Optional[float]:
+    """Taxa mensal que zera o valor presente do fluxo (fluxos[0] é o mês da compra, geralmente
+    negativo). None quando não há troca de sinal no intervalo testado (ex.: nunca há retorno)."""
+    def vpl(r):
+        return sum(cf / (1 + r) ** t for t, cf in enumerate(fluxos))
+    lo, hi = -0.99, 10.0
+    v_lo, v_hi = vpl(lo), vpl(hi)
+    if (v_lo > 0) == (v_hi > 0):
+        return None
+    for _ in range(100):
+        meio = (lo + hi) / 2
+        v_meio = vpl(meio)
+        if (v_meio > 0) == (v_lo > 0):
+            lo, v_lo = meio, v_meio
+        else:
+            hi = meio
+    return (lo + hi) / 2
 
 
 def _conta(p: dict, lance: float) -> dict:
@@ -95,17 +179,47 @@ def _conta(p: dict, lance: float) -> dict:
     itbi = lance * pct("itbi_pct")
     registro = lance * pct("registro_pct")
     reforma = (p["reforma_m2"] or 0) * (p["area_reforma"] or 0)
-    manutencao = (p["custo_mensal"] or 0) * p["prazo_meses"]
-    investimento = lance + leiloeiro + itbi + registro + p["debitos"] + p["desocupacao"] + reforma + manutencao
+    custo_mensal = p["custo_mensal"] or 0.0
+    prazo = int(p["prazo_meses"])
+
+    financiado = p["modalidade_compra"] != "vista"
+    if financiado:
+        valor_entrada = lance * pct("entrada_pct")
+        valor_financiado = lance - valor_entrada
+        n_parcelas = int(p["parcelas"])
+        tabela = _tabela_amortizacao(valor_financiado, n_parcelas, pct("juros_mes_pct"),
+                                      p["sistema_amortizacao"], pct("correcao_pct"), p["periodo_correcao"])
+    else:
+        valor_entrada, valor_financiado, n_parcelas, tabela = lance, 0.0, 0, []
+
+    desembolso_inicial = (valor_entrada + leiloeiro + itbi + registro
+                           + p["debitos"] + p["desocupacao"] + reforma)
+    meses_financ = min(n_parcelas, prazo)
+    soma_parcelas = sum(t["parcela"] for t in tabela[:meses_financ])
+    manutencao = custo_mensal * prazo
+    investimento = desembolso_inicial + soma_parcelas + manutencao
+    saldo_devedor_na_venda = tabela[prazo - 1]["saldo"] if n_parcelas > prazo else 0.0
+
     r = {"leiloeiro": leiloeiro, "itbi": itbi, "registro": registro, "reforma": reforma,
-         "manutencao": manutencao, "investimento": investimento}
+         "manutencao": manutencao, "valor_entrada": valor_entrada, "valor_financiado": valor_financiado,
+         "desembolso_inicial": desembolso_inicial, "soma_parcelas": soma_parcelas,
+         "saldo_devedor_na_venda": saldo_devedor_na_venda, "tabela_financiamento": tabela,
+         "investimento": investimento}
     if p["valor_venda"] is not None:
         corretagem = p["valor_venda"] * pct("corretagem_pct")
-        lucro_antes_ir = p["valor_venda"] - corretagem - investimento
+        lucro_antes_ir = p["valor_venda"] - corretagem - saldo_devedor_na_venda - investimento
         ir = max(0.0, lucro_antes_ir) * pct("ir_pct")
         lucro = lucro_antes_ir - ir
+        recebe = p["valor_venda"] - corretagem - ir - saldo_devedor_na_venda
         roi = lucro / investimento if investimento > 0 else None
-        r.update(corretagem=corretagem, lucro_antes_ir=lucro_antes_ir, ir=ir, lucro=lucro, roi=roi)
+        fluxos = [-desembolso_inicial]
+        for mes in range(1, prazo + 1):
+            saida = custo_mensal + (tabela[mes - 1]["parcela"] if mes <= n_parcelas else 0.0)
+            fluxos.append((recebe if mes == prazo else 0.0) - saida)
+        tir_mes = _tir_mensal(fluxos)
+        tir_aa = (1 + tir_mes) ** 12 - 1 if tir_mes is not None else None
+        r.update(corretagem=corretagem, lucro_antes_ir=lucro_antes_ir, ir=ir, lucro=lucro, recebe=recebe,
+                 roi=roi, tir_mes=tir_mes, tir_aa=tir_aa, fluxo_caixa=fluxos)
     return r
 
 
@@ -142,29 +256,45 @@ def simular(premissas) -> dict:
         ("Reforma", c["reforma"]),
         ("Custo mensal × prazo", c["manutencao"]),
     ]
+    financiado = p["modalidade_compra"] != "vista"
+    if financiado:
+        linhas.append(("Parcelas pagas até a venda", c["soma_parcelas"]))
+        if c["saldo_devedor_na_venda"]:
+            linhas.append(("Saldo devedor pago na venda", c["saldo_devedor_na_venda"]))
     r = {"premissas": p, "custos": [{"rotulo": a, "valor": round(b, 2)} for a, b in linhas],
          "investimento": round(c["investimento"], 2), "venda": None, "lance_maximo": None,
+         "financiamento": None if not financiado else {
+             "valor_entrada": round(c["valor_entrada"], 2), "valor_financiado": round(c["valor_financiado"], 2),
+             "parcela_1": c["tabela_financiamento"][0]["parcela"] if c["tabela_financiamento"] else None,
+             "parcela_ultima": c["tabela_financiamento"][-1]["parcela"] if c["tabela_financiamento"] else None,
+             "tabela": c["tabela_financiamento"]},
          "etapas": {   # subtotais na ordem em que a tela mostra a conta
-             "compra": round(p["lance"] + c["leiloeiro"] + c["itbi"] + c["registro"], 2),
+             "compra": round(c["valor_entrada"] + c["leiloeiro"] + c["itbi"] + c["registro"], 2),
              "taxas_compra": round(c["leiloeiro"] + c["itbi"] + c["registro"], 2),
-             "ate_vender": round(p["debitos"] + p["desocupacao"] + c["reforma"] + c["manutencao"], 2)}}
+             "ate_vender": round(p["debitos"] + p["desocupacao"] + c["reforma"] + c["manutencao"]
+                                  + c["soma_parcelas"], 2)}}
     if p["valor_venda"] is None:
         avisos.append("Informe o valor de venda estimado para calcular lucro e retorno.")
     else:
         roi = c["roi"]
-        roi_mes = (1 + roi) ** (1 / p["prazo_meses"]) - 1 if roi is not None and roi > -1 else None
         r["venda"] = {"valor_venda": p["valor_venda"], "corretagem": round(c["corretagem"], 2),
                       "lucro_antes_ir": round(c["lucro_antes_ir"], 2), "ir": round(c["ir"], 2),
-                      "recebe": round(p["valor_venda"] - c["corretagem"] - c["ir"], 2),
+                      "saldo_devedor_na_venda": round(c["saldo_devedor_na_venda"], 2),
+                      "recebe": round(c["recebe"], 2),
                       "lucro": round(c["lucro"], 2),
                       "roi_pct": None if roi is None else round(roi * 100, 2),
-                      "roi_mes_pct": None if roi_mes is None else round(roi_mes * 100, 2)}
+                      "tir_mes_pct": None if c["tir_mes"] is None else round(c["tir_mes"] * 100, 2),
+                      "tir_aa_pct": None if c["tir_aa"] is None else round(c["tir_aa"] * 100, 2),
+                      "fluxo_caixa": [round(f, 2) for f in c["fluxo_caixa"]]}
         if p["meta_roi_pct"] is not None:
             r["lance_maximo"] = _lance_maximo(p)
             if r["lance_maximo"] is None:
                 avisos.append("Nem com lance zero a meta de retorno é atingida com essas premissas.")
     if (p["reforma_m2"] or 0) > 0 and not p["area_reforma"]:
         avisos.append("Reforma por m² informada, mas a área a reformar está vazia.")
+    if financiado and p["parcelas"] and p["parcelas"] > p["prazo_meses"] and r["venda"] is not None:
+        avisos.append("As parcelas não acabam até o prazo de venda: o saldo devedor restante é "
+                       "pago com o dinheiro da venda.")
     r["avisos"] = avisos
     return r
 
@@ -172,3 +302,8 @@ def simular(premissas) -> dict:
 def descricao_premissas() -> list:
     return [{"chave": k, "rotulo": v[0], "unidade": v[1], "padrao": v[2], "explicacao": v[3], "grupo": v[4]}
             for k, v in PREMISSAS.items()]
+
+
+def descricao_opcoes() -> list:
+    return [{"chave": k, "rotulo": v[0], "valores": v[1], "padrao": v[2], "explicacao": v[3]}
+            for k, v in OPCOES.items()]

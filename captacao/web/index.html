@@ -612,6 +612,7 @@
   .pn { width: 26px; height: 26px; border-radius: 50%; background: var(--destaque); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 700; flex: none; }
   .pergunta .dica { font-size: 13px; color: var(--texto-3); padding-left: 36px; }
   .pergunta .entrada-unidade { margin-left: 36px; max-width: 320px; }
+  .pergunta select.campo { margin-left: 36px; max-width: 320px; width: auto; font-size: 15px; padding: 10px 12px; }
   .entrada-unidade { display: flex; align-items: center; border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--superficie); }
   .entrada-unidade:focus-within { outline: 3px solid var(--foco); outline-offset: 1px; }
   .entrada-unidade input { border: 0; background: none; width: 100%; padding: 6px 8px; text-align: right; min-width: 0; }
@@ -2288,6 +2289,7 @@ function blocoAnexos(d, tipoFixo) {
 const PERGUNTAS = [
   { chave: "lance", texto: "Quanto você vai dar de lance?" },
   { chave: "valor_venda", texto: "Por quanto acha que vende?" },
+  { chave: "modalidade_compra", texto: "Como vai pagar o lance?" },
   { chave: "meta_roi_pct", texto: "Quanto quer ganhar, no mínimo?" },
 ];
 const GRUPOS_CUSTO = [
@@ -2295,6 +2297,11 @@ const GRUPOS_CUSTO = [
   { titulo: "Custos até vender", chaves: ["debitos", "desocupacao", "reforma_m2", "area_reforma", "custo_mensal", "prazo_meses"] },
   { titulo: "Na venda", chaves: ["corretagem_pct", "ir_pct"] },
 ];
+const NOME_OPCAO = {
+  modalidade_compra: { vista: "À vista", parcelado: "Parcelado (judicial)", financiado: "Financiado (banco)" },
+  sistema_amortizacao: { SAC: "SAC — parcela cai com o tempo", PRICE: "PRICE — parcela fixa" },
+  periodo_correcao: { mensal: "Mensal", anual: "Anual" },
+};
 function numeroBR(txt) {
   const s = txt.trim().replace(/\s/g, "");
   if (!s) return null;
@@ -2321,6 +2328,18 @@ function entradaPremissa(d, p, inicial, campos, grande) {
   input.addEventListener("change", () => { const v = numeroBR(input.value); if (v != null && !Number.isNaN(v)) input.value = textoNumero(v); });
   return { id, caixa, etiqueta };
 }
+function entradaOpcao(o, valorInicial, opcoes) {
+  const id = `pr-${o.chave}`;
+  const select = el("select", { id, class: "campo" },
+    o.valores.map((v) => el("option", { value: v, text: (NOME_OPCAO[o.chave] || {})[v] || v, selected: v === valorInicial })));
+  opcoes[o.chave] = { select };
+  select.addEventListener("change", () => { atualizarVisibilidadeFinanciamento(); simularAgora(); });
+  return { id, caixa: select };
+}
+function atualizarVisibilidadeFinanciamento() {
+  const grupo = $("grupo-financiamento"), sel = fichaEstado.opcoes && fichaEstado.opcoes.modalidade_compra;
+  if (grupo && sel) grupo.hidden = sel.select.value === "vista";
+}
 function linhaCusto(d, p, inicial, campos) {
   const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false);
   const idAjuda = `aj-${p.chave}`;
@@ -2329,34 +2348,52 @@ function linhaCusto(d, p, inicial, campos) {
     onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
   return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: p.rotulo }), b, etiqueta), caixa, ajuda);
 }
+function linhaOpcao(o, inicial, opcoes) {
+  const { id, caixa } = entradaOpcao(o, inicial[o.chave], opcoes);
+  const idAjuda = `aj-${o.chave}`;
+  const ajuda = el("div", { class: "explica", id: idAjuda, hidden: true, text: o.explicacao });
+  const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${o.rotulo}`, text: "?",
+    onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
+  return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: o.rotulo }), b), caixa, ajuda);
+}
 function painelSimular(d) {
   const im = d.imovel;
   const inicial = { ...d.premissas_padrao, ...(d.simulacao_salva ? d.simulacao_salva.premissas : {}) };
   fichaEstado.salvas = d.simulacao_salva ? JSON.stringify(d.simulacao_salva.premissas) : null;
-  const campos = {}, porChave = Object.fromEntries(d.premissas.map((p) => [p.chave, p]));
+  const campos = {}, opcoes = {}, porChave = Object.fromEntries(d.premissas.map((p) => [p.chave, p]));
+  const porChaveOpcao = Object.fromEntries((d.opcoes_premissas || []).map((o) => [o.chave, o]));
   const dicas = {
     lance: im.leilao && im.leilao.pracas.length
       ? im.leilao.pracas.map((p) => `${im.leilao.pracas.length > 1 ? p.numero + "ª praça" : "Praça"} ${dataHora(p.data).slice(0, 10)}: ${p.valor == null ? "-" : rs(p.valor)}`).join(" · ") + ". O lance pode subir na disputa."
       : im.preco ? `Preço na ${nomeFonte(im.fonte)}: ${rs(im.preco)}. Em leilão, o lance pode subir.` : "",
     valor_venda: `Pesquise imóveis parecidos na região.${im.valor_avaliacao ? ` A avaliação da ${nomeFonte(im.fonte)} (${rs(im.valor_avaliacao)}) não é valor de mercado.` : ""}`,
+    modalidade_compra: "Parcelado e financiado usam a mesma conta: entrada, parcelas, juros e sistema de amortização, em “Ajustar custos”.",
     meta_roi_pct: "Em % sobre tudo o que você investir. Com isso, a conta mostra até quanto vale dar de lance.",
   };
   const perguntas = el("div", { class: "perguntas" }, PERGUNTAS.map((q, i) => {
-    const { id, caixa } = entradaPremissa(d, porChave[q.chave], inicial, campos, true);
+    const o = porChaveOpcao[q.chave];
+    const { id, caixa } = o ? entradaOpcao(o, inicial[q.chave], opcoes) : entradaPremissa(d, porChave[q.chave], inicial, campos, true);
     return el("div", { class: "pergunta" }, el("label", { for: id }, el("span", { class: "pn num", text: String(i + 1) }), q.texto), caixa,
       el("span", { class: "dica", text: dicas[q.chave] }));
   }));
+  const grupoFinanciamento = el("div", { class: "grupo-custo", id: "grupo-financiamento" },
+    el("h4", { text: "Financiamento" }),
+    linhaCusto(d, porChave.entrada_pct, inicial, campos), linhaCusto(d, porChave.parcelas, inicial, campos),
+    linhaOpcao(porChaveOpcao.sistema_amortizacao, inicial, opcoes),
+    linhaCusto(d, porChave.juros_mes_pct, inicial, campos), linhaCusto(d, porChave.correcao_pct, inicial, campos),
+    linhaOpcao(porChaveOpcao.periodo_correcao, inicial, opcoes));
   const custos = el("details", { class: "ajustar", id: "ajustar-custos" },
     el("summary", {}, el("b", { text: "Ajustar custos" }), el("span", { id: "ajustar-resumo", class: "num" })),
     el("p", { class: "aviso-exemplo", text: "Os valores marcados como exemplo são referências a confirmar com o Ruan." }),
-    GRUPOS_CUSTO.map((g) => el("div", { class: "grupo-custo" }, el("h4", { text: g.titulo }), g.chaves.map((k) => linhaCusto(d, porChave[k], inicial, campos)))));
-  fichaEstado.campos = campos;
+    GRUPOS_CUSTO.map((g) => el("div", { class: "grupo-custo" }, el("h4", { text: g.titulo }), g.chaves.map((k) => linhaCusto(d, porChave[k], inicial, campos)))),
+    grupoFinanciamento);
+  fichaEstado.campos = campos; fichaEstado.opcoes = opcoes;
   const cartao = el("aside", { class: "cartao-resultado", "aria-live": "polite" },
     el("div", { id: "sim-resultado" }),
     el("div", { class: "acoes-sim" },
       el("button", { type: "button", class: "btn btn-primario", text: "Salvar simulação", onclick: salvarSimulacao }),
       el("span", { class: "estado-salvo", id: "sim-estado" })));
-  setTimeout(marcarExemplos);
+  setTimeout(() => { marcarExemplos(); atualizarVisibilidadeFinanciamento(); });
   return el("section", { class: "painel", id: "painel-simular", role: "tabpanel", "aria-labelledby": "fa-simular", hidden: true },
     el("div", { class: "sim-grade" }, el("div", { class: "sim-esq" }, perguntas, custos), cartao),
     el("p", { class: "rodape-sim", text: "Conta fixa, não é recomendação de compra." }),
@@ -2369,6 +2406,7 @@ function lerPremissas() {
     c.caixa.classList.toggle("invalida", invalido); c.input.setAttribute("aria-invalid", String(invalido));
     if (invalido) { ok = false; const det = c.input.closest("details"); if (det) det.open = true; } else p[k] = v;
   }
+  for (const [k, o] of Object.entries(fichaEstado.opcoes || {})) p[k] = o.select.value;
   return ok ? p : null;
 }
 function marcarExemplos() {
@@ -2382,7 +2420,12 @@ function marcarExemplos() {
   if (est) est.textContent = fichaEstado.salvas == null ? "Ainda não salva" :
     p && JSON.stringify(normalizar(p)) === JSON.stringify(normalizar(JSON.parse(fichaEstado.salvas))) ? `Salva em ${dataHoraBR(fichaEstado.dados.simulacao_salva.quando)}` : "Alterações não salvas";
 }
-function normalizar(p) { const o = {}; for (const k of Object.keys(fichaEstado.campos)) o[k] = p[k] ?? null; return o; }
+function normalizar(p) {
+  const o = {};
+  for (const k of Object.keys(fichaEstado.campos)) o[k] = p[k] ?? null;
+  for (const k of Object.keys(fichaEstado.opcoes || {})) o[k] = p[k] ?? null;
+  return o;
+}
 function agendarSimulacao() { clearTimeout(fichaEstado.timerSim); fichaEstado.timerSim = setTimeout(simularAgora, 250); }
 async function simularAgora() {
   const alvo = $("sim-resultado"); if (!alvo) return;
@@ -2408,7 +2451,7 @@ function desenharResultado(r) {
   const perda = v.lucro < 0;
   const partes = [
     el("div", { class: "lucro " + (perda ? "ruim" : "bom") }, el("small", { text: perda ? "Prejuízo" : "Lucro líquido" }), el("b", { class: "num", text: rs(v.lucro) }),
-      el("span", { class: "num", text: v.roi_pct == null ? "" : `Retorno de ${pct.format(v.roi_pct)}% · ${pct.format(v.roi_mes_pct ?? 0)}% ao mês em ${p.prazo_meses} meses` })),
+      el("span", { class: "num", text: v.roi_pct == null ? "" : `Retorno de ${pct.format(v.roi_pct)}% · TIR ${pct.format(v.tir_aa_pct ?? 0)}% a.a. em ${p.prazo_meses} meses` })),
   ];
   if (r.lance_maximo != null) {
     const folga = r.lance_maximo - p.lance;
@@ -2417,13 +2460,16 @@ function desenharResultado(r) {
   } else if (p.meta_roi_pct != null) {
     partes.push(el("div", { class: "pode-dar ruim" }, el("b", { text: "Meta fora de alcance" }), el("span", { text: "Nem com lance mínimo esse retorno é atingido com estes custos." })));
   } else {
-    partes.push(el("div", { class: "pode-dar vazio" }, el("span", { text: "Responda a pergunta 3 para saber até quanto vale dar de lance." })));
+    partes.push(el("div", { class: "pode-dar vazio" }, el("span", { text: "Responda a pergunta 4 para saber até quanto vale dar de lance." })));
   }
   const linha = (sinal, rot, val, cls) => el("li", { class: cls || "" }, el("span", { text: rot }), el("b", { class: "num", text: `${sinal} ${rs(Math.abs(val))}` }));
   const pick = (rot) => r.custos.find((c) => c.rotulo.startsWith(rot))?.valor || 0;
+  const financiado = !!r.financiamento;
   const extrato = [linha("+", "Venda", v.valor_venda), linha("−", "Corretagem", v.corretagem), v.ir ? linha("−", "Imposto", v.ir) : null,
-    linha("−", "Lance", p.lance), linha("−", "Taxas da compra", e.taxas_compra),
-    e.ate_vender ? linha("−", "Custos até vender", e.ate_vender) : null,
+    linha("−", financiado ? "Entrada" : "Lance", financiado ? r.financiamento.valor_entrada : p.lance),
+    linha("−", "Taxas da compra", e.taxas_compra),
+    e.ate_vender ? linha("−", financiado ? "Custos e parcelas até vender" : "Custos até vender", e.ate_vender) : null,
+    v.saldo_devedor_na_venda ? linha("−", "Saldo devedor pago na venda", v.saldo_devedor_na_venda) : null,
     linha(perda ? "−" : "=", perda ? "Prejuízo" : "Sobra", v.lucro, "total")].filter(Boolean);
   partes.push(el("details", { class: "ver-conta" }, el("summary", { text: "Ver a conta" }), el("ul", {}, extrato)));
   alvo.replaceChildren(...partes);

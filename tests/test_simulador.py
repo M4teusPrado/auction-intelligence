@@ -24,11 +24,16 @@ class Conta(unittest.TestCase):
         v = r["venda"]
         self.assertEqual((v["corretagem"], v["lucro_antes_ir"], v["ir"], v["lucro"]), (10800, 41700, 6255, 35445))
         self.assertEqual(v["roi_pct"], 27.8)
-        self.assertAlmostEqual(v["roi_mes_pct"], ((1 + 35445 / 127500) ** (1 / 12) - 1) * 100, places=2)
         self.assertEqual(r["avisos"], [])
         self.assertEqual(r["etapas"], {"compra": 109500, "taxas_compra": 9500, "ate_vender": 18000})
         self.assertEqual(r["etapas"]["compra"] + r["etapas"]["ate_vender"], r["investimento"])
         self.assertEqual(v["recebe"], 180000 - 10800 - 6255)
+        self.assertIsNone(r["financiamento"])
+        # TIR: a taxa mensal devolvida deve zerar o valor presente do próprio fluxo de caixa
+        fluxos = v["fluxo_caixa"]
+        tir = v["tir_mes_pct"] / 100       # arredondado para exibição; tolerância cobre o arredondamento
+        self.assertAlmostEqual(sum(cf / (1 + tir) ** t for t, cf in enumerate(fluxos)), 0, delta=100)
+        self.assertAlmostEqual((1 + tir) ** 12 - 1, v["tir_aa_pct"] / 100, delta=0.001)
 
     def test_prejuizo_nao_gera_imposto(self):
         r = simulador.simular({**EXEMPLO, "valor_venda": 120000})
@@ -66,6 +71,60 @@ class Conta(unittest.TestCase):
                                    "valor_avaliacao": 200000.0})
         self.assertEqual((p["lance"], p["area_reforma"], p["valor_venda"]), (98000.0, 70.0, None))
         self.assertEqual(p["itbi_pct"], 3.0)
+
+
+class Financiamento(unittest.TestCase):
+    def test_tabela_sac_amortizacao_constante(self):
+        t = simulador._tabela_amortizacao(12000, 12, 0.01, "SAC", 0.0, "mensal")
+        self.assertEqual(len(t), 12)
+        self.assertTrue(all(abs(l["amortizacao"] - 1000) < 0.01 for l in t))
+        self.assertEqual(t[-1]["saldo"], 0.0)
+        self.assertAlmostEqual(sum(l["amortizacao"] for l in t), 12000, delta=0.1)
+        self.assertGreater(t[0]["parcela"], t[-1]["parcela"])     # parcela cai com o tempo
+
+    def test_tabela_price_parcela_constante(self):
+        t = simulador._tabela_amortizacao(12000, 12, 0.01, "PRICE", 0.0, "mensal")
+        self.assertEqual(len(t), 12)
+        self.assertTrue(all(abs(l["parcela"] - t[0]["parcela"]) < 0.01 for l in t))
+        self.assertEqual(t[-1]["saldo"], 0.0)
+        self.assertAlmostEqual(sum(l["amortizacao"] for l in t), 12000, delta=0.1)
+
+    def test_correcao_anual_so_incide_no_mes_12(self):
+        t = simulador._tabela_amortizacao(12000, 13, 0.0, "SAC", 0.01, "anual")
+        self.assertEqual([l["correcao"] for l in t[:11]], [0.0] * 11)
+        self.assertGreater(t[11]["correcao"], 0.0)                # mês 12
+        self.assertEqual(t[12]["correcao"], 0.0)                  # mês 13, não é múltiplo de 12
+
+    def test_financiado_com_entrada_100pct_equivale_a_vista(self):
+        r_vista = simulador.simular(EXEMPLO)
+        r_fin = simulador.simular({**EXEMPLO, "modalidade_compra": "financiado", "entrada_pct": 100,
+                                   "parcelas": 12, "juros_mes_pct": 2, "sistema_amortizacao": "SAC"})
+        self.assertAlmostEqual(r_fin["investimento"], r_vista["investimento"], delta=0.01)
+        self.assertAlmostEqual(r_fin["venda"]["lucro"], r_vista["venda"]["lucro"], delta=0.01)
+
+    def test_financiado_parcelas_entram_no_investimento(self):
+        r = simulador.simular({**EXEMPLO, "modalidade_compra": "financiado", "entrada_pct": 20,
+                               "parcelas": 12, "juros_mes_pct": 1, "sistema_amortizacao": "SAC"})
+        self.assertAlmostEqual(r["investimento"], 132700, delta=1)
+        self.assertEqual(r["venda"]["saldo_devedor_na_venda"], 0.0)       # parcelas == prazo
+        self.assertIsNotNone(r["financiamento"])
+        self.assertEqual(r["financiamento"]["valor_financiado"], 80000.0)
+        self.assertEqual(len(r["financiamento"]["tabela"]), 12)
+
+    def test_parcelas_que_nao_acabam_antes_da_venda_sao_pagas_no_final(self):
+        r = simulador.simular({**EXEMPLO, "prazo_meses": 6, "modalidade_compra": "financiado",
+                               "entrada_pct": 20, "parcelas": 24, "juros_mes_pct": 1,
+                               "sistema_amortizacao": "PRICE"})
+        self.assertGreater(r["venda"]["saldo_devedor_na_venda"], 0)
+        self.assertIn("saldo devedor restante", " ".join(r["avisos"]))
+
+    def test_validacao_modalidade_e_parcelas(self):
+        with self.assertRaises(PremissaInvalida):
+            simulador.simular({**EXEMPLO, "modalidade_compra": "a prazo"})
+        with self.assertRaises(PremissaInvalida):
+            simulador.simular({**EXEMPLO, "modalidade_compra": "financiado", "parcelas": 0})
+        with self.assertRaises(PremissaInvalida):
+            simulador.simular({**EXEMPLO, "sistema_amortizacao": "SAP"})
 
 
 class Validacao(unittest.TestCase):
