@@ -692,6 +692,9 @@
   .rodape-sim { margin: 14px 0 0; font-size: 12.5px; color: var(--texto-3); }
 
   /* passo 4 */
+  .decisao-registrada { background: var(--destaque-claro); color: var(--destaque-escuro); border-radius: 8px;
+                         padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); font-size: 14.5px; }
+  .decisao-registrada b { font-weight: 700; }
   .t-decidir { margin: 0 0 10px; font-size: 17px; }
   .res-bloco { border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
   .res-bloco ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
@@ -1119,6 +1122,12 @@ async function triar(origem, im, para, nota) {
     if (nota && nota.trim()) corpo.nota = nota.trim();
     const novo = await api(`/api/imoveis/${im.id}/triagem`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    if (para === "analisar") {
+      // comprometer a investigar não pode ser um clique que não leva a nada: abre a ficha já na Investigar
+      fichaEstado.abaForcada = "investigar";
+      location.hash = `#/imovel/${im.id}`;
+      return;
+    }
     const vizinho = card.nextElementSibling || card.previousElementSibling;
     card.remove();
     mostrarAviso(`${ACAO_TEXTO[para]}: ${im.tipo || im.categoria} em ${im.cidade}`, novo);
@@ -1301,7 +1310,7 @@ const ABAS_FICHA = [
   { id: "imovel", titulo: "O imóvel" }, { id: "investigar", titulo: "Investigar" },
   { id: "simular", titulo: "Simular" }, { id: "decidir", titulo: "Decidir" },
 ];
-const fichaEstado = { id: null, dados: null, itemAberto: null, aba: "imovel", timerSim: null, seqSim: 0, salvas: null, ultimo: null };
+const fichaEstado = { id: null, dados: null, itemAberto: null, aba: "imovel", abaForcada: null, timerSim: null, seqSim: 0, salvas: null, ultimo: null, decisaoRegistrada: null };
 const rs = (v) => brl.format(v || 0);
 const POST_JSON = (corpo) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
 
@@ -1315,8 +1324,9 @@ function proximo(aba, texto) {
 }
 
 async function abrirFicha(id) {
-  if (fichaEstado.id !== id) fichaEstado.aba = "imovel";
-  fichaEstado.id = id; fichaEstado.ultimo = null;
+  if (fichaEstado.id !== id) fichaEstado.aba = fichaEstado.abaForcada || "imovel";
+  fichaEstado.abaForcada = null;
+  fichaEstado.id = id; fichaEstado.ultimo = null; fichaEstado.decisaoRegistrada = null;
   const vista = $("vista-ficha");
   vista.replaceChildren(el("a", { class: "voltar", href: "#/", text: "← Voltar para a triagem" }), el("p", { text: "Carregando ficha…" }));
   try {
@@ -2413,8 +2423,8 @@ function atualizarVisibilidadeFinanciamento() {
   if (!grupo || !sel) return;
   const financiado = sel.select.value !== "vista";
   grupo.hidden = !financiado;
-  // parcelado/financiado: abre "Ajustar custos" automaticamente — a configuração não pode ficar escondida
-  // atrás de um details fechado depois que a pessoa já respondeu "como vai pagar".
+  // "Como vai pagar" já mora dentro de "Conta completa", então o details já estava aberto pra chegar
+  // aqui; isso só garante que ele continue aberto (ex.: reabrindo a ficha com um financiamento salvo).
   if (financiado) { const det = $("ajustar-custos"); if (det) det.open = true; }
 }
 function linhaCusto(d, p, inicial, campos) {
@@ -2447,15 +2457,20 @@ function painelSimular(d) {
       ? im.leilao.pracas.map((p) => `${im.leilao.pracas.length > 1 ? p.numero + "ª praça" : "Praça"} ${dataHora(p.data).slice(0, 10)}: ${p.valor == null ? "-" : rs(p.valor)}`).join(" · ") + ". O lance pode subir na disputa."
       : im.preco ? `Preço na ${nomeFonte(im.fonte)}: ${rs(im.preco)}. Em leilão, o lance pode subir.` : "",
     valor_venda: `Pesquise imóveis parecidos na região.${im.valor_avaliacao ? ` A avaliação da ${nomeFonte(im.fonte)} (${rs(im.valor_avaliacao)}) não é valor de mercado.` : ""}`,
-    modalidade_compra: "Parcelado e financiado usam a mesma conta: entrada, parcelas, juros e sistema de amortização, em “Ajustar custos”.",
+    modalidade_compra: "Parcelado e financiado pedem mais detalhes abaixo: entrada, parcelas, juros e sistema de amortização.",
     meta_roi_pct: "Em % sobre tudo o que você investir. Com isso, a conta mostra até quanto vale dar de lance.",
   };
-  const perguntas = el("div", { class: "perguntas" }, PERGUNTAS.map((q, i) => {
+  // conta rápida (sempre aberta): lance e valor de venda já dão um lucro à vista na hora.
+  // conta completa (atrás do "Conta completa", abaixo): como vai pagar e meta de retorno — é a
+  // conta de verdade, com financiamento, pra quando alguém (ex. o Ruan) precisa do número defensável.
+  const linhaPergunta = (q, i) => {
     const o = porChaveOpcao[q.chave];
     const { id, caixa } = o ? entradaOpcao(o, inicial[q.chave], opcoes) : entradaPremissa(d, porChave[q.chave], inicial, campos, true);
     return el("div", { class: "pergunta" }, el("label", { for: id }, el("span", { class: "pn num", text: String(i + 1) }), q.texto), caixa,
       el("span", { class: "dica", text: dicas[q.chave] }));
-  }));
+  };
+  const perguntas = el("div", { class: "perguntas" }, PERGUNTAS.slice(0, 2).map((q, i) => linhaPergunta(q, i)));
+  const perguntasCompletas = el("div", { class: "perguntas" }, PERGUNTAS.slice(2).map((q, i) => linhaPergunta(q, i + 2)));
   const linhaFin = (p) => { const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false); return linhaSimples(id, p.rotulo, caixa, etiqueta); };
   const linhaFinOpcao = (o) => { const { id, caixa } = entradaOpcao(o, inicial[o.chave], opcoes); return linhaSimples(id, o.rotulo, caixa); };
   const grupoFinanciamento = grupoComAjuda("grupo-financiamento", "Financiamento",
@@ -2467,7 +2482,9 @@ function painelSimular(d) {
      linhaFin(porChave.juros_mes_pct), linhaFin(porChave.correcao_pct),
      linhaFinOpcao(porChaveOpcao.periodo_correcao)]);
   const custos = el("details", { class: "ajustar", id: "ajustar-custos" },
-    el("summary", {}, el("b", { text: "Ajustar custos" }), el("span", { id: "ajustar-resumo", class: "num" })),
+    el("summary", {}, el("b", { text: "Conta completa" }), el("span", { text: " · como vai pagar, meta de retorno e custos" }),
+      el("span", { id: "ajustar-resumo", class: "num" })),
+    perguntasCompletas,
     el("p", { class: "aviso-exemplo", text: "Os valores marcados como exemplo são referências a confirmar com o Ruan." }),
     GRUPOS_CUSTO.map((g) => el("div", { class: "grupo-custo" }, el("h4", { text: g.titulo }), g.chaves.map((k) => linhaCusto(d, porChave[k], inicial, campos)))),
     grupoFinanciamento);
@@ -2551,7 +2568,7 @@ function desenharResultado(r) {
   } else if (p.meta_roi_pct != null) {
     partes.push(el("div", { class: "pode-dar ruim" }, el("b", { text: "Meta fora de alcance" }), el("span", { text: "Nem com lance mínimo esse retorno é atingido com estes custos." })));
   } else {
-    partes.push(el("div", { class: "pode-dar vazio" }, el("span", { text: "Responda a pergunta 4 para saber até quanto vale dar de lance." })));
+    partes.push(el("div", { class: "pode-dar vazio" }, el("span", { text: "Abra “Conta completa” e informe sua meta de retorno pra saber até quanto vale dar de lance." })));
   }
   const linha = (sinal, rot, val, cls) => el("li", { class: cls || "" }, el("span", { text: rot }), el("b", { class: "num", text: `${sinal} ${rs(Math.abs(val))}` }));
   const pick = (rot) => r.custos.find((c) => c.rotulo.startsWith(rot))?.valor || 0;
@@ -2592,7 +2609,10 @@ function atualizarDecidir() {
   const bloco = (titulo, itens, cls) => el("div", { class: "res-bloco " + cls }, el("b", { text: titulo }),
     el("ul", {}, itens.map((i) => el("li", {}, i.rotulo, i.nota ? el("span", { text: ` — ${i.nota}` }) : null))));
   const pend = comStatus("pendente").length;
+  const conf = fichaEstado.decisaoRegistrada;
   const resumo = [
+    conf ? el("div", { class: "decisao-registrada", role: "status" },
+      el("b", { text: `Você decidiu: ${ACAO_TEXTO[conf]}` }), el("span", { text: " — registrado." })) : null,
     el("h3", { class: "t-decidir", text: "O que você encontrou" }),
     comStatus("impeditivo").length ? bloco("Impeditivos", comStatus("impeditivo"), "ruim") : null,
     comStatus("atencao").length ? bloco("Pontos de atenção", comStatus("atencao"), "atencao") : null,
@@ -2615,6 +2635,7 @@ function atualizarDecidir() {
         triagemSuja = true;
         im.estagio = novo.estagio; d.triagens.push({ de: novo.triagem.de, para: novo.triagem.para, nota: novo.nota, quando: new Date().toISOString() });
         $("pilula-estagio").textContent = NOME_ESTAGIO[im.estagio]; $("nota-decisao").value = "";
+        fichaEstado.decisaoRegistrada = e;
         atualizarDecidir(); atualizarStatusAbas();
         mostrarAviso(`${ACAO_TEXTO[e]}: ${im.tipo || im.categoria} em ${im.cidade}`, { id: im.id });
       } catch (err) { mostrarErro(err.message); b.disabled = false; }
@@ -2693,8 +2714,8 @@ const PASSOS = [
   { tela: "ficha", aba: "investigar", alvo: () => document.querySelector("#painel-investigar .inv-item"), titulo: "8. Investigue item por item",
     texto: () => "Para cada ponto, marque OK, Atenção, Impeditivo ou Não se aplica e anote o que encontrou. Matrícula e edital podem ser anexados no próprio item.",
     extra: miniChecklist },
-  { tela: "ficha", aba: "simular", alvo: () => document.querySelector("#painel-simular .sim-grade"), titulo: "9. Responda quatro perguntas",
-    texto: () => "Quanto vai dar de lance, por quanto acha que vende, como vai pagar (à vista, parcelado ou financiado) e quanto quer ganhar. O resultado aparece ao lado na hora, com o lance máximo. Taxas, custos e financiamento ficam em Ajustar custos.",
+  { tela: "ficha", aba: "simular", alvo: () => document.querySelector("#painel-simular .sim-grade"), titulo: "9. Conta rápida, depois conta completa",
+    texto: () => "Quanto vai dar de lance e por quanto acha que vende já mostram o lucro na hora. Se precisar do número de verdade — financiamento, meta de retorno, lance máximo — abra “Conta completa”.",
     extra: miniConta },
   { tela: "ficha", aba: "decidir", alvo: () => $("painel-decidir"), titulo: "10. Decida com tudo à vista",
     texto: () => "O resumo junta impeditivos, pontos de atenção e o resultado da simulação. Escolha seguir, deixar para depois ou descartar, com uma nota se quiser." },
