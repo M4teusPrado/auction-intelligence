@@ -2338,7 +2338,12 @@ function entradaOpcao(o, valorInicial, opcoes) {
 }
 function atualizarVisibilidadeFinanciamento() {
   const grupo = $("grupo-financiamento"), sel = fichaEstado.opcoes && fichaEstado.opcoes.modalidade_compra;
-  if (grupo && sel) grupo.hidden = sel.select.value === "vista";
+  if (!grupo || !sel) return;
+  const financiado = sel.select.value !== "vista";
+  grupo.hidden = !financiado;
+  // parcelado/financiado: abre "Ajustar custos" automaticamente — a configuração não pode ficar escondida
+  // atrás de um details fechado depois que a pessoa já respondeu "como vai pagar".
+  if (financiado) { const det = $("ajustar-custos"); if (det) det.open = true; }
 }
 function linhaCusto(d, p, inicial, campos) {
   const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false);
