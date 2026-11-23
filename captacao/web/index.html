@@ -36,6 +36,25 @@
     --sombra: 0 1px 3px rgba(20, 30, 25, .08), 0 1px 2px rgba(20, 30, 25, .05);
     color-scheme: light;
   }
+  /* tokens só da lista (brief do Claude web, 23/11): não tocam na Ficha/Simular/Decidir */
+  #vista-triagem {
+    --l-fundo: #F3F0E8;
+    --l-superficie: #FBFAF6;
+    --l-linha: #E2DDD0;
+    --l-tinta: #16181D;
+    --l-tinta-2: #44484F;
+    --l-tinta-3: #6B6F77;
+    --l-acao: #2B3FE0;
+    --l-desc1-fundo: #CFEBDD; --l-desc1-texto: #0B5D3B;
+    --l-desc2-fundo: #7FD1A8; --l-desc2-texto: #06402A;
+    --l-desc3-fundo: #12724A; --l-desc3-texto: #FFFFFF;
+    --l-risco-fundo: #FFF0C2; --l-risco-texto: #7A4B00; --l-risco-borda: #E8B93A;
+    --l-erro: #C23B2B;
+    --l-raio: 3px;
+    --l-mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace;
+    background: var(--l-fundo);
+    color: var(--l-tinta);
+  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; }
@@ -78,7 +97,7 @@
   .corpo { max-width: 1320px; margin: 0 auto; padding: var(--sp-5); display: grid;
            grid-template-columns: 280px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
   aside.filtros {
-    background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra);
+    background: var(--l-superficie); border: 1px solid var(--l-linha); border-radius: var(--l-raio);
     padding: var(--sp-4); position: sticky; top: var(--sp-4); max-height: calc(100vh - 32px); overflow: auto;
   }
   .filtros-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -114,44 +133,101 @@
   .barra .total { font-size: 16px; font-weight: 600; }
   .barra .ordem-atual { color: var(--texto-3); font-size: 13.5px; }
   .abrir-gaveta { display: none; margin-left: auto; }
+  .recolher-filtros { margin-left: auto; }
+  .corpo.filtros-recolhidas .recolher-filtros::after { content: " ▸"; }
+  .corpo.filtros-recolhidas aside.filtros { display: none; }
+  .corpo.filtros-recolhidas { grid-template-columns: minmax(0, 1fr); }
   .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
   .lista[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
+  .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px; transition: opacity .14s ease, transform .14s ease; }
+  .cartao.saindo, .linha-densa.saindo { opacity: 0; transform: scale(.97); }
+  @media (prefers-reduced-motion: reduce) { .cartao, .linha-densa { transition: none; } }
+  .filtros-ativos { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 var(--sp-3); }
+  .chip-filtro {
+    appearance: none; border: 1px solid var(--l-linha); background: var(--l-superficie); color: var(--l-tinta-2);
+    border-radius: 999px; padding: 3px 6px 3px 10px; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .chip-filtro:hover { background: var(--l-linha); color: var(--l-tinta); }
+  .chip-filtro span { color: var(--l-tinta-3); font-weight: 700; }
+
+  /* linha densa: alternativa ao card, pra escanear muitos itens de uma vez (brief 23/11) */
+  .lista.denso { display: block; }
+  .linha-densa {
+    display: grid; grid-template-columns: 90px 1fr 110px 90px 110px 130px auto; align-items: center; gap: 10px;
+    padding: 8px 10px; border-bottom: 1px solid var(--l-linha); border-left: 4px solid transparent;
+    font-size: 13px; min-height: 32px; content-visibility: auto; contain-intrinsic-size: 0 64px;
+  }
+  .linha-densa.desc-1 { border-left-color: var(--l-desc1-fundo); }
+  .linha-densa.desc-2 { border-left-color: var(--l-desc2-fundo); }
+  .linha-densa.desc-3 { border-left-color: var(--l-desc3-fundo); }
+  .linha-densa:hover { background: var(--l-linha); }
+  .linha-densa .ld-fonte { color: var(--l-tinta-3); font-size: 11px; text-transform: uppercase; }
+  .linha-densa .ld-local { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .linha-densa .ld-local a { color: var(--l-tinta); text-decoration: none; font-weight: 600; }
+  .linha-densa .ld-num { font-family: var(--l-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .linha-densa .ld-acoes { display: flex; gap: 4px; justify-self: end; }
+  .linha-densa .ld-acoes .btn { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+  .ld-num.sel-desc-1 { color: var(--l-desc1-texto); font-weight: 650; }
+  .ld-num.sel-desc-2 { color: var(--l-desc2-texto); font-weight: 650; }
+  .ld-num.sel-desc-3 { color: var(--l-desc3-texto); font-weight: 650; }
+  .cartao.foco-teclado, .linha-densa.foco-teclado { outline: 2px solid var(--l-acao); outline-offset: 2px; }
+  @media (max-width: 760px) {
+    .linha-densa { display: flex; flex-wrap: wrap; align-items: center; }
+    .linha-densa .ld-local { flex: 1 1 100%; order: -1; }
+  }
 
   .cartao {
-    background: var(--superficie); border-radius: var(--raio);
-    box-shadow: var(--sombra); padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2);
+    background: var(--l-superficie); border: 1px solid var(--l-linha); border-left: 4px solid transparent;
+    border-radius: var(--l-raio); padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2);
   }
+  .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
+  .cartao.desc-2 { border-left-color: var(--l-desc2-fundo); }
+  .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
   .cartao-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-  .categoria { font-size: 12.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--destaque-escuro); }
-  .categoria .tipo { color: var(--texto-3); font-weight: 500; text-transform: none; letter-spacing: 0; }
-  .id-fonte { font-size: 12px; color: var(--texto-3); }
+  .categoria { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--l-tinta-2); }
+  .categoria .tipo { color: var(--l-tinta-3); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .id-fonte { font-size: 12px; color: var(--l-tinta-3); font-family: var(--l-mono); }
+  .fonte-tag { font-family: ui-sans-serif, system-ui, sans-serif; }
+  a.fonte-tag { text-decoration: none; }
+  a.fonte-tag:hover { text-decoration: underline; }
   .local { font-weight: 600; font-size: 15.5px; }
-  .local .bairro { font-weight: 400; color: var(--texto-2); }
-  .endereco { color: var(--texto-2); font-size: 13.5px; overflow-wrap: anywhere; }
-  .preco { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
-  .preco small { font-size: 12.5px; font-weight: 500; color: var(--texto-3); letter-spacing: 0; }
+  .local .bairro { font-weight: 400; color: var(--l-tinta-2); }
+  .endereco { color: var(--l-tinta-2); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preco { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; font-family: var(--l-mono); font-variant-numeric: tabular-nums; }
+  .preco small { font-size: 12.5px; font-weight: 500; color: var(--l-tinta-3); letter-spacing: 0; font-family: ui-sans-serif, system-ui, sans-serif; }
   .valores { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13.5px; }
-  .valores dt { color: var(--texto-3); }
-  .valores dd { margin: 0; text-align: right; }
+  .valores dt { color: var(--l-tinta-3); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .valores dd { margin: 0; text-align: right; font-family: var(--l-mono); font-variant-numeric: tabular-nums; }
   .valores .area { white-space: nowrap; }
-  .nota-fonte { font-size: 12px; color: var(--texto-3); }
+  .nota-fonte { font-size: 12px; color: var(--l-tinta-3); }
   .nota-lista { margin: -4px 0 var(--sp-3); }
-  .avaliacao-linha { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--texto-2); }
-  .avaliacao-linha .rot { color: var(--texto-3); }
-  .selo { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-  .selo-desconto { background: var(--destaque-claro); color: var(--destaque-escuro); }
-  .selo-acima { background: var(--alerta-fundo); color: var(--alerta); }
-  .acima { color: var(--alerta); }
+  .avaliacao-linha { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--l-tinta-2); }
+  .avaliacao-linha .rot { color: var(--l-tinta-3); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .avaliacao-linha b { font-family: var(--l-mono); font-variant-numeric: tabular-nums; }
+  .selo { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: var(--l-raio); white-space: nowrap; font-family: var(--l-mono); }
+  .selo-desc-1 { background: var(--l-desc1-fundo); color: var(--l-desc1-texto); }
+  .selo-desc-2 { background: var(--l-desc2-fundo); color: var(--l-desc2-texto); }
+  .selo-desc-3 { background: var(--l-desc3-fundo); color: var(--l-desc3-texto); }
+  .selo-acima { background: var(--l-risco-fundo); color: var(--l-risco-texto); border: 1px solid var(--l-risco-borda); }
+  .acima { color: var(--l-risco-texto); }
   .alertas { display: flex; flex-wrap: wrap; gap: 6px; }
-  .etiqueta-alerta { background: var(--alerta-fundo); color: var(--alerta); border: 1px solid #f0d3a3;
-                     border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
-  .nota-triagem { background: var(--destaque-claro); border-radius: 6px; padding: 6px 10px; font-size: 13.5px; overflow-wrap: anywhere; }
+  .etiqueta-alerta { background: var(--l-risco-fundo); color: var(--l-risco-texto); border: 1px solid var(--l-risco-borda);
+                     border-radius: var(--l-raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
+  .nota-triagem { background: var(--l-linha); border-radius: var(--l-raio); padding: 6px 10px; font-size: 13.5px; overflow-wrap: anywhere; }
   .nota-triagem b { font-weight: 600; }
-  .rodape-cartao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12.5px; color: var(--texto-3);
-                   border-top: 1px solid var(--borda); padding-top: 8px; margin-top: 2px; }
-  .rodape-cartao a { color: var(--destaque-escuro); font-weight: 600; }
+  .rodape-cartao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12.5px; color: var(--l-tinta-3);
+                   border-top: 1px solid var(--l-linha); padding-top: 8px; margin-top: 2px; }
+  .rodape-cartao a { color: var(--l-acao); font-weight: 600; }
   .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
   .acoes .btn { flex: 1 1 0; }
+  /* Analisar é o único botão cheio; Depois/Descartar ficam discretos (brief 23/11) */
+  #vista-triagem .acoes .btn-seguir { background: var(--l-acao); border-color: var(--l-acao); color: #fff; border-radius: var(--l-raio); }
+  #vista-triagem .acoes .btn-seguir:hover { background: #2233b8; }
+  #vista-triagem .acoes .btn-depois, #vista-triagem .acoes .btn-descartar {
+    background: none; border-color: transparent; color: var(--l-tinta-3); flex: 0 1 auto; font-weight: 500;
+  }
+  #vista-triagem .acoes .btn-depois:hover { background: var(--l-linha); color: var(--l-tinta); }
+  #vista-triagem .acoes .btn-descartar:hover { background: #fdeceb; color: var(--l-erro); }
   .form-nota { display: grid; gap: 8px; }
   .form-nota textarea { resize: vertical; min-height: 64px; }
   .form-nota .acoes .btn { flex: 0 1 auto; }
@@ -177,7 +253,7 @@
 
   .veu { display: none; }
   .corpo.sem-filtros { grid-template-columns: minmax(0, 1fr); }
-  .corpo.sem-filtros aside.filtros, .corpo.sem-filtros .abrir-gaveta { display: none; }
+  .corpo.sem-filtros aside.filtros, .corpo.sem-filtros .abrir-gaveta, .corpo.sem-filtros .recolher-filtros { display: none; }
 
   @media (max-width: 860px) {
     .corpo { grid-template-columns: minmax(0, 1fr); padding: 16px; }
@@ -189,6 +265,7 @@
     aside.filtros.aberta { transform: none; }
     .veu.aberto { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
     .abrir-gaveta, .fechar-gaveta { display: inline-flex; }
+    .recolher-filtros { display: none; }
     .lista { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {
@@ -874,8 +951,11 @@
              aria-label="Buscar por matrícula, número do imóvel, processo, endereço ou bairro">
       <span class="total num" id="total" aria-live="polite"></span>
       <span class="ordem-atual" id="resumo-filtros"></span>
+      <button type="button" class="btn recolher-filtros" id="recolher-filtros" aria-controls="filtros" aria-expanded="true">Recolher filtros</button>
+      <button type="button" class="btn modo-densidade" id="modo-densidade" aria-pressed="false">Linha densa</button>
       <button type="button" class="btn abrir-gaveta" id="abrir-gaveta" aria-controls="filtros" aria-expanded="false">Filtros</button>
     </div>
+    <div class="filtros-ativos" id="filtros-ativos" aria-label="Filtros ativos" hidden></div>
     <p class="nota-fonte nota-lista">Avaliação e desconto são os informados por cada fonte, não valor de mercado.</p>
     <div class="lista" id="lista" aria-live="polite"></div>
     <nav class="paginacao" id="paginacao" aria-label="Páginas" hidden>
@@ -927,7 +1007,9 @@ const dec = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const pct = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const $ = (id) => document.getElementById(id);
 
-const estado = { estagio: "identificado", pagina: 1, resumo: null, opcoes: null, carregando: 0, cidades: [] };
+let densoSalvo = false;
+try { densoSalvo = localStorage.getItem("lista-densa") === "1"; } catch (e) { /* sem armazenamento: tudo bem */ }
+const estado = { estagio: "identificado", pagina: 1, resumo: null, opcoes: null, carregando: 0, cidades: [], denso: densoSalvo };
 let ultimoAviso = null, timerAviso = null;
 
 /* ---------- utilidades ---------- */
@@ -1045,24 +1127,44 @@ $("pular-conteudo").addEventListener("click", (ev) => {
 });
 
 /* ---------- lista ---------- */
-function cartao(im) {
+const CONECTORES_TITULO = new Set(["de", "da", "do", "das", "dos", "e"]);
+function tituloCaso(texto) {
+  // não restaura acento que a fonte já perdeu (ex.: GONCALO -> Goncalo, não Gonçalo) — só normaliza a caixa
+  return (texto || "").toLocaleLowerCase("pt-BR").split(" ").map((p, i) =>
+    p && (i === 0 || !CONECTORES_TITULO.has(p)) ? p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1) : p).join(" ");
+}
+function faixasDesconto(itens) {
+  // 3 faixas por percentil real dos itens carregados (tercis), não números redondos fixos
+  const v = itens.map((i) => i.desconto_pct).filter((x) => x != null && x > 0).sort((a, b) => a - b);
+  if (!v.length) return { q1: 0, q2: 0 };
+  const em = (p) => v[Math.min(v.length - 1, Math.floor(p * v.length))];
+  return { q1: em(1 / 3), q2: em(2 / 3) };
+}
+function faixaDesconto(descontoPct, faixas) {
+  if (descontoPct == null || descontoPct <= 0) return null;
+  return descontoPct <= faixas.q1 ? 1 : descontoPct <= faixas.q2 ? 2 : 3;
+}
+function cartao(im, faixas) {
   const areas = [["privativa", im.area_privativa], ["terreno", im.area_terreno], ["total", im.area_total]]
     .filter(([, v]) => v != null);
-  const ddAreas = el("dd");
-  if (!areas.length) ddAreas.textContent = "não informadas";
-  areas.forEach(([n, v], i) => ddAreas.append(i ? " · " : "", el("span", { class: "area", text: `${n} ${m2(v)}` })));
-  // avaliação, desconto e "acima" numa linha só: 3 dt/dd repetindo "da <fonte>" virava ruído visual
+  // área ausente já vira o alerta "sem_area" do backend (etiqueta-alerta) — não duplica como linha "não informada"
+  const valoresLinhas = [];
+  if (areas.length) valoresLinhas.push(el("dt", { text: "Áreas" }),
+    el("dd", {}, areas.map(([n, v], i) => el("span", { class: "area" }, i ? " · " : "", `${n} ${m2(v)}`))));
+  valoresLinhas.push(el("dt", { text: "Modalidade" }), el("dd", { text: im.modalidade || "-" }));
+  if (im.proxima_praca) valoresLinhas.push(el("dt", { class: "praca", text: "Próxima praça" }),
+    el("dd", { class: "praca", text: `${dataHora(im.proxima_praca)} · ${im.proxima_praca_valor == null ? "-" : brl.format(im.proxima_praca_valor)}` }));
+  const valores = el("dl", { class: "valores num" }, valoresLinhas);
+
+  // avaliação só aparece quando sinaliza algo (desconto real ou preço acima) — sem sinal, a linha some
   const acima = im.preco != null && im.valor_avaliacao && im.preco > im.valor_avaliacao
     ? (im.preco / im.valor_avaliacao - 1) * 100 : null;
-  const avaliacaoLinha = im.valor_avaliacao == null ? null : el("div", { class: "avaliacao-linha num" },
-    el("span", { class: "rot" }, "Avaliação "), brl.format(im.valor_avaliacao),
-    im.desconto_pct ? el("span", { class: "selo selo-desconto", text: `${pct.format(im.desconto_pct)}% desconto` }) : null,
-    acima != null ? el("span", { class: "selo selo-acima", text: `${pct.format(acima)}% acima` }) : null);
-  const valores = el("dl", { class: "valores num" },
-                 el("dt", { text: "Áreas" }), ddAreas,
-                 el("dt", { text: "Modalidade" }), el("dd", { text: im.modalidade || "-" }));
-  if (im.proxima_praca) valores.append(el("dt", { class: "praca", text: "Próxima praça" }),
-    el("dd", { class: "praca", text: `${dataHora(im.proxima_praca)} · ${im.proxima_praca_valor == null ? "-" : brl.format(im.proxima_praca_valor)}` }));
+  const faixa = faixaDesconto(im.desconto_pct, faixas);
+  const avaliacaoLinha = im.valor_avaliacao != null && (faixa || acima != null) ? el("div", { class: "avaliacao-linha num" },
+    el("span", { class: "rot" }, "Avaliação "), el("b", {}, brl.format(im.valor_avaliacao)),
+    faixa ? el("span", { class: `selo selo-desc-${faixa}`, text: `${pct.format(im.desconto_pct)}% desconto` }) : null,
+    acima != null ? el("span", { class: "selo selo-acima", text: `${pct.format(acima)}% acima` }) : null) : null;
+
   // ocupação e vendedor ajudam a investigar, não a decidir se vale abrir a ficha — ficam num detalhe
   const detalhes = [];
   if (im.ocupacao) detalhes.push(el("dt", { text: "Ocupação" }), el("dd", { class: im.ocupacao === "ocupado" ? "acima" : "", text: im.ocupacao }));
@@ -1071,13 +1173,20 @@ function cartao(im) {
     ? el("details", { class: "dobra" }, el("summary", { text: "Mais detalhes" }), el("dl", { class: "valores num" }, detalhes))
     : null;
 
-  const card = el("article", { class: "cartao", "data-id": im.id, "aria-label": `${im.tipo || im.categoria} em ${im.cidade}` },
+  // fonte e "abrir no site" eram 2 elementos pra 1 ideia: a etiqueta da fonte agora é o próprio link
+  const linkFonte = /^https:\/\//.test(im.link || "") ? im.link : null;
+  const fonteTag = el(linkFonte ? "a" : "b", {
+    class: `fonte-tag fonte-${im.fonte}`, text: nomeFonte(im.fonte) + (linkFonte ? " ↗" : ""),
+    ...(linkFonte ? { href: im.link, target: "_blank", rel: "noopener noreferrer", title: `Abrir na ${nomeFonte(im.fonte)}` } : {}) });
+
+  const card = el("article", { class: "cartao" + (faixa ? ` desc-${faixa}` : ""), "data-id": im.id,
+      "aria-label": `${im.tipo || im.categoria} em ${im.cidade}` },
     el("div", { class: "cartao-topo" },
       el("span", { class: "categoria" }, im.categoria || "?", el("span", { class: "tipo", text: im.tipo && im.tipo !== im.categoria ? ` · ${im.tipo}` : "" })),
-      el("span", { class: "id-fonte num" }, el("b", { class: `fonte-tag fonte-${im.fonte}`, text: nomeFonte(im.fonte) }), ` · ${im.id_fonte}`)),
-    el("div", { class: "local" }, el("a", { href: `#/imovel/${im.id}` }, im.cidade,
-      im.bairro ? el("span", { class: "bairro", text: ` · ${im.bairro}` }) : null)),
-    el("div", { class: "endereco", text: im.endereco || "endereço não informado" }),
+      el("span", { class: "id-fonte num" }, fonteTag, ` · ${im.id_fonte}`)),
+    el("div", { class: "local" }, el("a", { href: `#/imovel/${im.id}` }, tituloCaso(im.cidade),
+      im.bairro ? el("span", { class: "bairro", text: ` · ${tituloCaso(im.bairro)}` }) : null)),
+    el("div", { class: "endereco", title: im.endereco || "", text: im.endereco || "endereço não informado" }),
     el("div", { class: "preco num" }, im.preco == null ? "preço não informado" : brl.format(im.preco), " ",
       el("small", { text: im.tipo_venda ? "lance mínimo atual" : `preço na ${nomeFonte(im.fonte)}` })),
     avaliacaoLinha,
@@ -1089,9 +1198,7 @@ function cartao(im) {
     im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null,
     el("div", { class: "rodape-cartao num" },
       el("span", { text: `Visto pela primeira vez em ${dataBR(im.primeira_vez)}` }),
-      el("span", { class: "links" },
-        el("a", { href: `#/imovel/${im.id}`, text: "Ficha e simulação" }),
-        /^https:\/\//.test(im.link || "") ? el("a", { href: im.link, target: "_blank", rel: "noopener noreferrer", text: `Abrir na ${nomeFonte(im.fonte)}` }) : null)),
+      el("span", { class: "links" }, el("a", { href: `#/imovel/${im.id}`, text: "Ficha e simulação" }))),
     acoes(im));
   return card;
 }
@@ -1122,7 +1229,7 @@ function abrirNota(card, im) {
 }
 
 async function triar(origem, im, para, nota) {
-  const card = origem.closest(".cartao");
+  const card = origem.closest(".cartao, .linha-densa");
   card.querySelectorAll("button, textarea").forEach((b) => (b.disabled = true));
   try {
     const corpo = { para };
@@ -1136,11 +1243,15 @@ async function triar(origem, im, para, nota) {
       return;
     }
     const vizinho = card.nextElementSibling || card.previousElementSibling;
+    card.classList.add("saindo");
+    const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduzido) await new Promise((res) => setTimeout(res, 140));
     card.remove();
     mostrarAviso(`${ACAO_TEXTO[para]}: ${im.tipo || im.categoria} em ${im.cidade}`, novo);
     focarDepoisDeRemover(vizinho);
     await atualizarContagens(-1);
   } catch (e) {
+    card.classList.remove("saindo");
     card.querySelectorAll("button, textarea").forEach((b) => (b.disabled = false));
     mostrarErro(e.message);
   }
@@ -1166,13 +1277,13 @@ function mostrarAviso(texto, imovel) {
   ultimoAviso = imovel;
   const a = $("aviso"); a.classList.remove("erro");
   $("aviso-texto").textContent = texto; $("aviso-desfazer").hidden = !imovel; a.hidden = false;
-  timerAviso = setTimeout(esconderAviso, 7000);
+  timerAviso = setTimeout(esconderAviso, 5000);
 }
 function mostrarErro(texto) {
   clearTimeout(timerAviso); ultimoAviso = null;
   const a = $("aviso"); a.classList.add("erro");
   $("aviso-texto").textContent = texto; $("aviso-desfazer").hidden = true; a.hidden = false;
-  timerAviso = setTimeout(esconderAviso, 7000);
+  timerAviso = setTimeout(esconderAviso, 5000);
 }
 function esconderAviso() { $("aviso").hidden = true; ultimoAviso = null; }
 $("aviso-desfazer").addEventListener("click", desfazer);
@@ -1199,6 +1310,50 @@ function desenharTotal() {
   $("total").textContent = `${n.toLocaleString("pt-BR")} ${n === 1 ? "imóvel" : "imóveis"}`;
 }
 
+function diasAte(iso) {
+  return Math.ceil((new Date(iso) - new Date()) / 86400000);
+}
+function pracaCurta(iso, valor) {
+  if (!iso) return "-";
+  const dias = diasAte(iso), data = dataHora(iso).slice(0, 5);
+  const quando = dias < 0 ? "já passou" : dias === 0 ? "hoje" : `em ${dias} dia${dias > 1 ? "s" : ""}`;
+  return `${data} · ${quando}` + (valor == null ? "" : ` · ${brl.format(valor)}`);
+}
+function linhaDensa(im, faixas) {
+  const faixa = faixaDesconto(im.desconto_pct, faixas);
+  return el("div", { class: "linha-densa" + (faixa ? ` desc-${faixa}` : ""), "data-id": im.id },
+    el("span", { class: "ld-fonte", text: nomeFonte(im.fonte) }),
+    el("span", { class: "ld-local" }, el("a", { href: `#/imovel/${im.id}`, title: im.endereco || "" },
+      tituloCaso(im.cidade), im.bairro ? ` · ${tituloCaso(im.bairro)}` : "")),
+    el("span", { class: "ld-num", text: im.preco == null ? "-" : brl.format(im.preco) }),
+    el("span", { class: "ld-num" + (faixa ? ` sel-desc-${faixa}` : ""), text: faixa ? `${pct.format(im.desconto_pct)}%` : "-" }),
+    el("span", { class: "ld-num", text: pracaCurta(im.proxima_praca, im.proxima_praca_valor) }),
+    el("span", { class: "ld-num", text: im.modalidade || "-" }),
+    el("span", { class: "ld-acoes" }, acoes(im)));
+}
+function desenharFiltrosAtivos() {
+  const alvo = $("filtros-ativos"); if (!alvo) return;
+  const chip = (rotulo, onRemover) => el("button", { type: "button", class: "chip-filtro", onclick: onRemover },
+    rotulo, el("span", { "aria-hidden": "true", text: " ×" }));
+  const chips = [];
+  if (ehFila()) {
+    for (const nome of ["fonte", "modalidade", "categoria"])
+      document.querySelectorAll(`input[name="${nome}"]:checked`).forEach((inp) =>
+        chips.push(chip(inp.value, () => { inp.checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); })));
+    estado.cidades.forEach((c) => chips.push(chip(c, () => {
+      estado.cidades = estado.cidades.filter((x) => x !== c); desenharCidades(); desenharFiltrosAtivos(); aoMudarFiltro();
+    })));
+    for (const [id, rot] of [["f-preco-min", "preço mín."], ["f-preco-max", "preço máx."],
+                              ["f-desconto", "desconto mín."], ["f-area", "área mín."]]) {
+      const campo = $(id);
+      if (campo.value.trim()) chips.push(chip(`${rot} ${campo.value}`, () => { campo.value = ""; desenharFiltrosAtivos(); aoMudarFiltro(); }));
+    }
+    if ($("f-sem-alertas").checked) chips.push(chip("sem alertas", () => { $("f-sem-alertas").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
+    if ($("f-mostrar-encerrados").checked) chips.push(chip("mostrar encerrados", () => { $("f-mostrar-encerrados").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
+  }
+  alvo.replaceChildren(...chips);
+  alvo.hidden = !chips.length;
+}
 async function carregarLista() {
   const lista = $("lista");
   const meu = ++estado.carregando;
@@ -1206,19 +1361,23 @@ async function carregarLista() {
   const ativos = ehFila() ? contarFiltrosAtivos() : 0;
   $("abrir-gaveta").textContent = ativos ? `Filtros (${ativos})` : "Filtros";
   $("vista-triagem").classList.toggle("sem-filtros", !ehFila());
+  desenharFiltrosAtivos();
   try {
     const r = await api(`/api/imoveis?${parametros()}`);
     if (meu !== estado.carregando) return;           // resposta antiga: ignora
     estado.total = r.total; desenharTotal();
     $("resumo-filtros").textContent = `ordenado por ${ORDEM_TEXTO[r.ordem]}`;
+    lista.classList.toggle("denso", estado.denso);
     if (!r.itens.length) {
       const e = ESTAGIOS.find((x) => x.id === estado.estagio);
       lista.replaceChildren(el("div", { class: "vazio" },
         el("p", { text: e.vazio }),
         ativos ? el("button", { type: "button", class: "btn", text: "Limpar filtros", onclick: limparFiltros }) : null));
     } else {
-      lista.replaceChildren(...r.itens.map(cartao));
+      const faixas = faixasDesconto(r.itens);
+      lista.replaceChildren(...r.itens.map((im) => estado.denso ? linhaDensa(im, faixas) : cartao(im, faixas)));
     }
+    indiceFoco = -1;
     const pag = $("paginacao");
     pag.hidden = r.paginas <= 1;
     $("pagina-info").textContent = `Página ${r.pagina} de ${r.paginas}`;
@@ -1288,6 +1447,60 @@ $("abrir-gaveta").addEventListener("click", () => gaveta(true));
 $("fechar-gaveta").addEventListener("click", () => gaveta(false));
 $("veu").addEventListener("click", () => gaveta(false));
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("filtros").classList.contains("aberta")) gaveta(false); });
+
+/* recolher a barra de filtros no desktop (brief 23/11); conveniência por navegador, não persiste entre dispositivos */
+let recolhidaSalva = false;
+try { recolhidaSalva = localStorage.getItem("filtros-recolhidos") === "1"; } catch (e) { /* tudo bem */ }
+function aplicarRecolhida(recolhida) {
+  $("vista-triagem").classList.toggle("filtros-recolhidas", recolhida);
+  $("recolher-filtros").setAttribute("aria-expanded", String(!recolhida));
+  $("recolher-filtros").textContent = recolhida ? "Mostrar filtros" : "Recolher filtros";
+}
+aplicarRecolhida(recolhidaSalva);
+$("recolher-filtros").addEventListener("click", () => {
+  const recolhida = !$("vista-triagem").classList.contains("filtros-recolhidas");
+  aplicarRecolhida(recolhida);
+  try { localStorage.setItem("filtros-recolhidos", recolhida ? "1" : "0"); } catch (e) { /* tudo bem */ }
+});
+
+/* card <-> linha densa (brief 23/11): o card continua sendo o padrão */
+function aplicarDensidade(denso) {
+  estado.denso = denso;
+  $("modo-densidade").setAttribute("aria-pressed", String(denso));
+  $("modo-densidade").textContent = denso ? "Ver em cards" : "Linha densa";
+}
+aplicarDensidade(estado.denso);
+$("modo-densidade").addEventListener("click", () => {
+  aplicarDensidade(!estado.denso);
+  try { localStorage.setItem("lista-densa", estado.denso ? "1" : "0"); } catch (e) { /* tudo bem */ }
+  carregarLista();
+});
+
+/* atalhos de teclado na Fila: j/k navegam, Enter abre, a/l/d decidem, z desfaz (brief 23/11) */
+let indiceFoco = -1;
+function itensDaLista() { return [...$("lista").querySelectorAll(".cartao, .linha-densa")]; }
+function focarItem(i) {
+  const itens = itensDaLista(); if (!itens.length) return;
+  itens.forEach((it) => it.classList.remove("foco-teclado"));
+  indiceFoco = Math.max(0, Math.min(itens.length - 1, i));
+  itens[indiceFoco].classList.add("foco-teclado");
+  itens[indiceFoco].scrollIntoView({ block: "nearest" });
+}
+function itemAtual() { const itens = itensDaLista(); return indiceFoco >= 0 && indiceFoco < itens.length ? itens[indiceFoco] : null; }
+function acionarNoFoco(seletor) { const it = itemAtual(); const b = it && it.querySelector(seletor); if (b) b.click(); }
+document.addEventListener("keydown", (ev) => {
+  if (!naFicha_ok()) return;
+  if (ev.metaKey || ev.ctrlKey || ev.altKey || tour.ativo) return;
+  if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+  if (ev.key === "j") { ev.preventDefault(); focarItem(indiceFoco + 1); }
+  else if (ev.key === "k") { ev.preventDefault(); focarItem(indiceFoco < 0 ? 0 : indiceFoco - 1); }
+  else if (ev.key === "Enter") { const l = itemAtual() && itemAtual().querySelector("a[href^='#/imovel/']"); if (l) l.click(); }
+  else if (ev.key === "a") acionarNoFoco(".btn-seguir");
+  else if (ev.key === "l") acionarNoFoco(".btn-depois");
+  else if (ev.key === "d") acionarNoFoco(".btn-descartar");
+  else if (ev.key === "z") desfazer();
+});
+function naFicha_ok() { return $("vista-ficha").hidden && ehFila(); }
 
 async function iniciar() {
   desenharTopo();
