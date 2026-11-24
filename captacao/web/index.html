@@ -161,7 +161,7 @@
   .barra .total { font-size: 16px; font-weight: 600; }
   .barra .ordem-atual { color: var(--texto-3); font-size: 13.5px; }
   .abrir-gaveta { display: none; margin-left: auto; }
-  .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .lista[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
   .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px; transition: opacity .14s ease, transform .14s ease; }
   .cartao.saindo, .linha-densa.saindo { opacity: 0; transform: scale(.97); }
@@ -175,7 +175,7 @@
   .chip-filtro span { color: var(--texto-3); font-weight: 700; }
 
   /* linha densa: alternativa ao card, pra escanear muitos itens de uma vez (brief 23/11) */
-  .lista.denso { display: block; }
+  .lista.denso { display: flex; flex-direction: column; gap: 8px; }
   .linha-densa {
     display: grid; grid-template-columns: 90px 1fr 110px 90px 110px 130px auto; align-items: center; gap: 10px;
     padding: 8px 10px; border-bottom: 1px solid var(--borda); border-left: 4px solid transparent;
