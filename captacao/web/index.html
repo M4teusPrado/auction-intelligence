@@ -28,6 +28,9 @@
     --sucesso-claro: #DCEEE3;
     --erro: #C23B2B;
     --erro-fundo: #FBEAE7;
+    --bronze: #8C6A4A;
+    --bronze-escuro: #6B4F36;
+    --bronze-claro: #F1E7DA;
     --foco: #3A4270;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
@@ -876,21 +879,28 @@
     display: flex; flex-direction: column; padding: 22px 18px; position: sticky; top: 0; height: 100vh; box-sizing: border-box;
   }
   .marca-app { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
-  .marca-letra { font-family: var(--serifa); font-size: 18px; font-weight: 500; border: 1px solid var(--sidebar-linha);
-                 width: 30px; height: 30px; display: grid; place-items: center; flex: none; border-radius: 2px; }
+  .marca-letra { font-family: var(--serifa); font-size: 18px; font-weight: 500; border: 1px solid var(--bronze);
+                 color: var(--bronze-claro); width: 30px; height: 30px; display: grid; place-items: center; flex: none; border-radius: 2px; }
   .marca-nome { font-family: var(--serifa); font-size: 13px; font-weight: 500; line-height: 1.25; letter-spacing: .01em; }
+  .nav-rotulo { display: block; font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase;
+                color: var(--sidebar-texto-2); opacity: .6; margin-bottom: 10px; }
   .nav-app { display: flex; flex-direction: column; gap: 1px; }
-  .nav-item { font-size: 13px; padding: 7px 0 7px 11px; border-left: 2px solid transparent; color: var(--sidebar-texto-2); }
-  .nav-item[aria-current="page"] { border-left-color: var(--sidebar-texto); color: var(--sidebar-texto); font-weight: 600; }
+  .nav-item { font-size: 13px; padding: 7px 0 7px 11px; border-left: 2px solid transparent; color: var(--sidebar-texto-2);
+              display: flex; align-items: center; gap: 8px; }
+  .nav-item .icone { color: var(--sidebar-texto-2); }
+  .nav-item[aria-current="page"] { border-left-color: var(--bronze); color: var(--sidebar-texto); font-weight: 600; }
+  .nav-item[aria-current="page"] .icone { color: var(--bronze); }
   .sidebar-rodape { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--sidebar-linha); }
-  .sidebar-status { font-size: 11px; color: var(--sidebar-texto-2); }
+  .sidebar-status { font-size: 11px; color: var(--sidebar-texto-2); display: flex; align-items: center; gap: 6px; }
+  .sidebar-status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--bronze); flex: none; }
   .sidebar-tagline { font-family: var(--serifa); font-style: italic; font-size: 12.5px; color: var(--sidebar-texto-2); margin: 8px 0 0; line-height: 1.4; }
   .app-principal { flex: 1 1 0; min-width: 0; }
 
+  .topo { border-top: 2px solid var(--bronze); }
   .topo-editorial { display: block; }
   .eyebrow { display: block; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
-             color: var(--texto-3); margin-bottom: 12px; position: relative; padding-left: 20px; }
-  .eyebrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; background: var(--texto-3); }
+             color: var(--bronze-escuro); margin-bottom: 12px; position: relative; padding-left: 20px; }
+  .eyebrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; background: var(--bronze); }
   .topo-titulo-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; }
   .topo-editorial h1 { font-family: var(--serifa); font-size: 34px; font-weight: 500; letter-spacing: -.015em; margin: 0; }
   .botoes-topo { display: flex; gap: 8px; flex: none; }
@@ -915,10 +925,13 @@
 
   /* listagem: superfície plana com hairline, sem card-com-sombra (brief 24/11) */
   .cartao {
-    border: 0; border-bottom: 1px solid var(--borda); border-left: 0; border-radius: 0; padding: 22px 4px;
+    border: 0; border-bottom: 1px solid var(--borda); border-left: 3px solid transparent; border-radius: 0; padding: 22px 4px 22px 17px;
     display: grid; grid-template-columns: minmax(0, 1fr) 190px 168px; column-gap: 28px; row-gap: 10px; align-items: start;
   }
-  .cartao.desc-1, .cartao.desc-2, .cartao.desc-3 { border-left: 0; }
+  /* desconto reaparece como sinal real na própria linha, não só no selo (v3 25/11) */
+  .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
+  .cartao.desc-2 { border-left-color: var(--l-desc2-fundo); }
+  .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
   .icone { display: inline-flex; width: 15px; height: 15px; vertical-align: -2px; flex: none; }
   .icone svg { width: 100%; height: 100%; }
   .ct-identidade { grid-column: 1; display: grid; gap: 4px; }
@@ -960,7 +973,13 @@
 <div class="app-shell">
 <aside class="sidebar-app">
   <div class="marca-app"><span class="marca-letra">A</span><span class="marca-nome">Auction Intelligence</span></div>
-  <nav class="nav-app" aria-label="Navegação principal"><span class="nav-item" aria-current="page">Triagem</span></nav>
+  <span class="nav-rotulo">Navegação</span>
+  <nav class="nav-app" aria-label="Navegação principal">
+    <span class="nav-item" aria-current="page">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 8v6l-4 2v-8z"/></svg></span>
+      Triagem
+    </span>
+  </nav>
   <div class="sidebar-rodape">
     <div class="sidebar-status" id="sidebar-atualizado"></div>
     <p class="sidebar-tagline">Inteligência que gera oportunidades.</p>
@@ -1269,6 +1288,7 @@ const ICONES = {
   marcador: '<path d="M6 3.5h12v17l-6-4-6 4z"/>',
   lixeira: '<path d="M4.5 7h15M9.5 7V4.2h5V7M7 7l1 13h8l1-13"/>',
   voltar: '<path d="M19 12H6M12 6l-6 6 6 6"/>',
+  funil: '<path d="M4 5h16l-6 8v6l-4 2v-8z"/>',
 };
 function cartao(im, faixas) {
   const areas = [["privativa", im.area_privativa], ["terreno", im.area_terreno], ["total", im.area_total]]
