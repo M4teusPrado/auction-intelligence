@@ -260,8 +260,10 @@
   .erro-caixa { border-style: solid; border-color: #efb7b1; background: var(--erro-fundo); color: var(--erro); }
   .vazio p, .erro-caixa p { margin: 0 0 12px; }
 
-  .paginacao { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 20px 0 8px; }
-  .paginacao span { color: var(--texto-2); font-size: 14px; }
+  .paginacao { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 20px 0 8px; }
+  .paginacao .pg-seta, .paginacao .pg-num { min-width: 36px; min-height: 36px; padding: 6px 10px; font-family: var(--mono); }
+  .paginacao .pg-num.active { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+  .paginacao .pg-reticencias { color: var(--texto-3); padding: 0 2px; }
 
   /* aviso com desfazer */
   .aviso {
@@ -1105,11 +1107,7 @@
     <div class="filtros-ativos" id="filtros-ativos" aria-label="Filtros ativos" hidden></div>
     <p class="nota-fonte nota-lista">Avaliação e desconto são os informados por cada fonte, não valor de mercado.</p>
     <div class="lista" id="lista" aria-live="polite"></div>
-    <nav class="paginacao" id="paginacao" aria-label="Páginas" hidden>
-      <button type="button" class="btn" id="anterior">Anterior</button>
-      <span class="num" id="pagina-info"></span>
-      <button type="button" class="btn" id="proxima">Próxima</button>
-    </nav>
+    <nav class="paginacao" id="paginacao" aria-label="Páginas" hidden></nav>
   </main>
 </div>
 </div><!-- /app-principal -->
@@ -1574,11 +1572,7 @@ async function carregarLista() {
       lista.replaceChildren(...r.itens.map((im) => estado.denso ? linhaDensa(im, faixas) : cartao(im, faixas)));
     }
     indiceFoco = -1;
-    const pag = $("paginacao");
-    pag.hidden = r.paginas <= 1;
-    $("pagina-info").textContent = `Página ${r.pagina} de ${r.paginas}`;
-    $("anterior").disabled = r.pagina <= 1;
-    $("proxima").disabled = r.pagina >= r.paginas;
+    desenharPaginacao(r.pagina, r.paginas);
   } catch (e) {
     if (meu !== estado.carregando) return;
     $("total").textContent = "";
@@ -1630,8 +1624,27 @@ function limparFiltros() {
   aoMudarFiltro();
 }
 $("limpar").addEventListener("click", limparFiltros);
-$("anterior").addEventListener("click", () => { estado.pagina--; carregarLista(); window.scrollTo({ top: 0 }); });
-$("proxima").addEventListener("click", () => { estado.pagina++; carregarLista(); window.scrollTo({ top: 0 }); });
+function irParaPagina(p) { estado.pagina = p; carregarLista(); window.scrollTo({ top: 0 }); }
+function paginasVisiveis(atual, total) {
+  return [...new Set([1, total, atual - 1, atual, atual + 1])].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+}
+function desenharPaginacao(atual, total) {
+  const nav = $("paginacao");
+  nav.hidden = total <= 1;
+  if (total <= 1) return;
+  const botoes = [el("button", { type: "button", class: "btn pg-seta", disabled: atual <= 1,
+    "aria-label": "Página anterior", onclick: () => irParaPagina(atual - 1), text: "‹" })];
+  let anterior = 0;
+  for (const p of paginasVisiveis(atual, total)) {
+    if (p - anterior > 1) botoes.push(el("span", { class: "pg-reticencias", "aria-hidden": "true", text: "…" }));
+    botoes.push(el("button", { type: "button", class: "btn pg-num" + (p === atual ? " active" : ""),
+      "aria-current": p === atual ? "page" : null, "aria-label": `Página ${p}`, onclick: () => irParaPagina(p), text: String(p) }));
+    anterior = p;
+  }
+  botoes.push(el("button", { type: "button", class: "btn pg-seta", disabled: atual >= total,
+    "aria-label": "Próxima página", onclick: () => irParaPagina(atual + 1), text: "›" }));
+  nav.replaceChildren(...botoes);
+}
 
 /* gaveta no celular */
 function gaveta(abrir) {
