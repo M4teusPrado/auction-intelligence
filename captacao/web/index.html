@@ -228,11 +228,6 @@
   .avaliacao-linha { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--texto-2); }
   .avaliacao-linha .rot { color: var(--texto-3); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
   .avaliacao-linha b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-  .selo { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: var(--raio); white-space: nowrap; font-family: var(--mono); }
-  .selo-desc-1 { background: var(--l-desc1-fundo); color: var(--l-desc1-texto); }
-  .selo-desc-2 { background: var(--l-desc2-fundo); color: var(--l-desc2-texto); }
-  .selo-desc-3 { background: var(--l-desc3-fundo); color: var(--l-desc3-texto); }
-  .selo-acima { background: var(--alerta-fundo); color: var(--alerta); border: 1px solid var(--alerta-borda); }
   .acima { color: var(--alerta); }
   .alertas { display: flex; flex-wrap: wrap; gap: 6px; }
   .etiqueta-alerta { background: var(--alerta-fundo); color: var(--alerta); border: 1px solid var(--alerta-borda);
@@ -941,7 +936,7 @@
   /* listagem: superfície plana com hairline, sem card-com-sombra (brief 24/11) */
   .cartao {
     border: 0; border-bottom: 1px solid var(--borda); border-left: 3px solid transparent; border-radius: 0; padding: 22px 4px 22px 17px;
-    display: grid; grid-template-columns: minmax(0, 1fr) 190px 168px; column-gap: 28px; row-gap: 10px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto 168px; column-gap: 28px; row-gap: 10px; align-items: start;
   }
   /* desconto reaparece como sinal real na própria linha, não só no selo (v3 25/11) */
   .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
@@ -955,11 +950,22 @@
   .ct-area-chip b { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--texto); }
   .ct-area-chip small { color: var(--texto-3); }
   .ct-modalidade { font-size: 12.5px; color: var(--texto-3); margin-top: 2px; }
-  .ct-preco { grid-column: 2; text-align: right; display: grid; gap: 2px; justify-items: end; }
-  .ct-avaliacao { font-size: 12.5px; color: var(--texto-3); display: flex; gap: 6px; align-items: baseline; justify-content: flex-end; }
-  .ct-preco .preco { font-size: 24px; margin-top: 2px; }
-  .ct-preco-legenda { color: var(--texto-3); font-size: 11.5px; }
-  .ct-praca { font-size: 12.5px; color: var(--texto-2); margin-top: 8px; display: flex; align-items: center; gap: 5px; }
+  /* pontos (preço/desconto/área/praça) separados por uma linha suave, como na referência do Mateus (25/11)
+     nome "pt" (não "ponto") de propósito: ".ponto" já existe pro status-dot da Investigação e colidia (altura 10px fixa) */
+  .ct-pontos { grid-column: 2; display: flex; align-items: flex-start; gap: 22px; }
+  .pt { display: flex; flex-direction: column; gap: 4px; min-width: 92px; }
+  .pt + .pt { border-left: 1px solid var(--borda); padding-left: 22px; }
+  .pt .rotulo-ponto { font-size: 11px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+  .pt .valor { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 650; color: var(--texto);
+               display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .pt .legenda-ponto { color: var(--texto-3); font-size: 11.5px; }
+  .pt .legenda-ponto[title] { cursor: help; }
+  .pt-preco .valor { font-size: 20px; }
+  .pt-desconto .valor.tier-1 { color: var(--l-desc1-texto); }
+  .pt-desconto .valor.tier-2 { color: var(--l-desc2-texto); }
+  .pt-desconto .valor.tier-3 { color: var(--l-desc3-texto); }
+  .pt-desconto .valor.tier-acima { color: var(--erro); }
+  .pt-praca .valor { font-size: 14px; font-weight: 600; }
   .cartao .acoes { grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0; }
   .cartao .acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .cartao .acoes .btn-seguir { min-width: 0; }
@@ -969,8 +975,7 @@
 
   @media (max-width: 760px) {
     .cartao { grid-template-columns: minmax(0, 1fr); }
-    .ct-preco { grid-column: 1; text-align: left; justify-items: start; }
-    .ct-avaliacao { justify-content: flex-start; }
+    .ct-pontos { grid-column: 1; flex-wrap: wrap; row-gap: 12px; }
     .cartao .acoes { grid-column: 1; flex-direction: row; }
   }
 
@@ -1318,10 +1323,6 @@ function cartao(im, faixas) {
   const acima = im.preco != null && im.valor_avaliacao && im.preco > im.valor_avaliacao
     ? (im.preco / im.valor_avaliacao - 1) * 100 : null;
   const faixa = faixaDesconto(im.desconto_pct, faixas);
-  const avaliacaoLinha = im.valor_avaliacao != null && (faixa || acima != null) ? el("div", { class: "ct-avaliacao num" },
-    el("s", { text: brl.format(im.valor_avaliacao) }),
-    faixa ? el("span", { class: `selo selo-desc-${faixa}`, text: `${pct.format(im.desconto_pct)}% desconto` }) : null,
-    acima != null ? el("span", { class: "selo selo-acima", text: `${pct.format(acima)}% acima` }) : null) : null;
 
   // ocupação e vendedor ajudam a investigar, não a decidir se vale abrir a ficha — ficam num detalhe
   const detalhes = [];
@@ -1347,13 +1348,32 @@ function cartao(im, faixas) {
     areasChips,
     el("div", { class: "ct-modalidade", text: im.modalidade || "" }));
 
-  const precoBloco = el("div", { class: "ct-preco" },
-    avaliacaoLinha,
-    el("div", { class: "preco num" }, im.preco == null ? "preço não informado" : brl.format(im.preco)),
-    el("small", { class: "ct-preco-legenda", text: im.tipo_venda ? "lance mínimo atual" : `preço na ${nomeFonte(im.fonte)}` }),
-    im.proxima_praca ? el("div", { class: "ct-praca" }, icone(ICONES.calendario), " ",
-      el("b", { text: dataHora(im.proxima_praca).slice(0, 10) }),
-      el("span", { text: ` · ${im.proxima_praca_valor == null ? "-" : brl.format(im.proxima_praca_valor)}` })) : null);
+  // "pontos" com linha suave entre eles, no lugar do bloco único de preço (brief 25/11)
+  const areaDestaque = im.area_total ?? im.area_terreno ?? im.area_privativa;
+  const descontoClasse = faixa ? `tier-${faixa}` : (acima != null ? "tier-acima" : "");
+  const descontoTexto = faixa ? `${pct.format(im.desconto_pct)}%` : (acima != null ? `${pct.format(acima)}% acima` : "—");
+
+  const precoBloco = el("div", { class: "ct-pontos" },
+    el("div", { class: "pt pt-preco" },
+      el("small", { class: "rotulo-ponto", text: "Preço atual" }),
+      el("div", { class: "valor num", text: im.preco == null ? "—" : brl.format(im.preco) }),
+      el("small", { class: "legenda-ponto", text: im.tipo_venda ? "lance mínimo atual" : `preço na ${nomeFonte(im.fonte)}` }),
+      im.valor_avaliacao != null ? el("small", {
+          class: "legenda-ponto num", title: "Avaliação e desconto são os informados por cada fonte, não valor de mercado." },
+        `Avaliação: ${brl.format(im.valor_avaliacao)} `, el("span", { "aria-hidden": "true", text: "ⓘ" })) : null),
+    el("div", { class: "pt pt-desconto" },
+      el("small", { class: "rotulo-ponto", text: "Desconto" }),
+      el("div", { class: `valor num ${descontoClasse}`, text: descontoTexto })),
+    el("div", { class: "pt pt-area" },
+      el("small", { class: "rotulo-ponto", text: "Área total" }),
+      el("div", { class: "valor num", text: areaDestaque != null ? m2(areaDestaque) : "—" })),
+    el("div", { class: "pt pt-praca" },
+      el("small", { class: "rotulo-ponto", text: "Próxima praça" }),
+      im.proxima_praca
+        ? el("div", { class: "valor num" }, icone(ICONES.calendario), " ", dataHora(im.proxima_praca).slice(0, 10))
+        : el("div", { class: "valor", text: "—" }),
+      im.proxima_praca && im.proxima_praca_valor != null
+        ? el("small", { class: "legenda-ponto num", text: brl.format(im.proxima_praca_valor) }) : null));
 
   const card = el("article", { class: "cartao" + (faixa ? ` desc-${faixa}` : ""), "data-id": im.id,
       "aria-label": `${im.tipo || im.categoria} em ${im.cidade}` },
