@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auction Intelligence · Triagem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
 <style>
   :root {
     --fundo: #F3F0E8;
@@ -27,6 +30,11 @@
     --erro-fundo: #FBEAE7;
     --foco: #3A4270;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace;
+    --serifa: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --sidebar-fundo: #16181D;
+    --sidebar-texto: #E7E5DF;
+    --sidebar-texto-2: #9A9D9F;
+    --sidebar-linha: #2C2E33;
     --l-desc1-fundo: #CFEBDD; --l-desc1-texto: #0B5D3B;
     --l-desc2-fundo: #7FD1A8; --l-desc2-texto: #06402A;
     --l-desc3-fundo: #12724A; --l-desc3-texto: #FFFFFF;
@@ -121,7 +129,7 @@
   .corpo.filtros-recolhidas .recolher-filtros::after { content: " ▸"; }
   .corpo.filtros-recolhidas aside.filtros { display: none; }
   .corpo.filtros-recolhidas { grid-template-columns: minmax(0, 1fr); }
-  .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
   .lista[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
   .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px; transition: opacity .14s ease, transform .14s ease; }
   .cartao.saindo, .linha-densa.saindo { opacity: 0; transform: scale(.97); }
@@ -202,8 +210,9 @@
   .rodape-cartao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12.5px; color: var(--texto-3);
                    border-top: 1px solid var(--borda); padding-top: 8px; margin-top: 2px; }
   .rodape-cartao a { color: var(--destaque); font-weight: 600; }
-  .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
-  .acoes .btn { flex: 1 1 0; }
+  .acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .acoes .btn { flex: 0 1 auto; }
+  .acoes .btn-seguir { min-width: 150px; }
   /* Analisar é o único botão cheio; Depois/Descartar ficam discretos (brief 23/11) */
   #vista-triagem .acoes .btn-seguir { background: var(--destaque); border-color: var(--destaque); color: #fff; border-radius: var(--raio); }
   #vista-triagem .acoes .btn-seguir:hover { background: #2C3357; }
@@ -843,21 +852,85 @@
     .btn-tour { margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* casca institucional (brief do Claude web, 24/11): sidebar escura + cabeçalho editorial */
+  .app-shell { display: flex; align-items: flex-start; min-height: 100vh; }
+  .sidebar-app {
+    width: 216px; flex: none; background: var(--sidebar-fundo); color: var(--sidebar-texto);
+    display: flex; flex-direction: column; padding: 26px 20px; position: sticky; top: 0; height: 100vh; box-sizing: border-box;
+  }
+  .marca-app { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+  .marca-letra { font-family: var(--serifa); font-size: 22px; font-weight: 600; border: 1px solid var(--sidebar-linha);
+                 width: 36px; height: 36px; display: grid; place-items: center; flex: none; border-radius: 2px; }
+  .marca-nome { font-size: 12.5px; font-weight: 600; line-height: 1.3; letter-spacing: .01em; }
+  .nav-app { display: flex; flex-direction: column; gap: 2px; }
+  .nav-item { font-size: 13.5px; padding: 9px 10px; border-radius: 2px; color: var(--sidebar-texto); }
+  .nav-item[aria-current="page"] { background: rgba(255,255,255,.08); font-weight: 600; }
+  .sidebar-rodape { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--sidebar-linha); }
+  .sidebar-status { font-size: 11.5px; color: var(--sidebar-texto-2); }
+  .sidebar-tagline { font-family: var(--serifa); font-style: italic; font-size: 13px; color: var(--sidebar-texto-2); margin: 10px 0 0; line-height: 1.4; }
+  .app-principal { flex: 1 1 0; min-width: 0; }
+
+  .topo-editorial { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px 32px; }
+  .eyebrow { display: block; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
+             color: var(--texto-3); margin-bottom: 10px; position: relative; padding-left: 20px; }
+  .eyebrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; background: var(--texto-3); }
+  .topo-editorial h1 { font-family: var(--serifa); font-size: 32px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  .subtitulo-editorial { margin: 6px 0 0; color: var(--texto-2); font-size: 14.5px; max-width: 52ch; }
+  .topo-utilidade { text-align: right; display: grid; gap: 2px; justify-items: end; }
+  .topo-utilidade .botoes-topo { margin-top: 8px; }
+
+  /* abas: deixam de ser uma faixa com sublinhado colorido e viram leitura tipo "painel de indicadores" */
+  .abas { border-top: 1px solid var(--borda); border-bottom: none; }
+  .aba { border-right: 1px solid var(--borda); border-bottom: 0 !important; }
+  .aba:last-child { border-right: 0; }
+  .aba:hover { background: var(--fundo); }
+  .aba .rotulo { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+  .aba .contagem { font-family: var(--serifa); font-size: 30px; font-weight: 600; margin-top: 4px; }
+  .aba[aria-selected="true"] { background: var(--fundo); }
+  .aba[aria-selected="true"] .rotulo { color: var(--destaque); }
+  .aba[aria-selected="true"] .contagem { color: var(--texto); }
+
+  /* listagem: superfície plana com hairline, sem card-com-sombra (brief 24/11) */
+  .cartao { border: 0; border-bottom: 1px solid var(--borda); border-left: 0; border-radius: 0; padding: 20px 4px; }
+  .cartao.desc-1, .cartao.desc-2, .cartao.desc-3 { border-left: 0; }
+
+  @media (max-width: 980px) {
+    .app-shell { flex-direction: column; }
+    .sidebar-app { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; padding: 14px 20px; }
+    .marca-app { margin-bottom: 0; }
+    .nav-app { flex-direction: row; margin-left: 24px; }
+    .sidebar-rodape { display: none; }
+  }
 </style>
 </head>
 <body>
 <a class="pular" id="pular-conteudo" href="#conteudo-lista">Pular para os resultados</a>
+<div class="app-shell">
+<aside class="sidebar-app">
+  <div class="marca-app"><span class="marca-letra">A</span><span class="marca-nome">Auction<br>Intelligence</span></div>
+  <nav class="nav-app" aria-label="Navegação principal"><span class="nav-item" aria-current="page">Triagem</span></nav>
+  <div class="sidebar-rodape">
+    <div class="sidebar-status" id="sidebar-atualizado"></div>
+    <p class="sidebar-tagline">Inteligência que gera oportunidades.</p>
+  </div>
+</aside>
+<div class="app-principal">
 <header class="topo">
   <div class="topo-interno">
-    <div class="marca">
-      <h1>Auction Intelligence <span>· Triagem</span></h1>
+    <div class="topo-editorial">
+      <span class="eyebrow">Intelligence Desk</span>
+      <h1>Fila de oportunidades</h1>
+      <p class="subtitulo-editorial">Explore, investigue e decida com dados reais do mercado de leilão.</p>
+    </div>
+    <div class="topo-utilidade">
       <div class="fonte-info" id="fonte-info">Carregando…</div>
+      <div class="coleta-info num" id="coleta-info"></div>
       <span class="botoes-topo">
         <button type="button" class="btn btn-tour" id="btn-importar" aria-expanded="false" aria-controls="importar-painel">Importar por link</button>
         <button type="button" class="btn btn-tour" id="btn-tour">Como funciona</button>
       </span>
     </div>
-    <div class="coleta-info num" id="coleta-info"></div>
     <form class="importar-painel" id="importar-painel" hidden autocomplete="off">
       <label for="importar-url" class="rotulo-campo">Link da oferta</label>
       <div class="importar-linha">
@@ -946,6 +1019,8 @@
     </nav>
   </main>
 </div>
+</div><!-- /app-principal -->
+</div><!-- /app-shell -->
 
 <div class="nudge-tour" id="nudge-tour" role="status" hidden>
   <span>Primeira vez aqui? <b>Como funciona</b> explica o fluxo todo em poucos passos.</span>
@@ -1081,6 +1156,7 @@ function desenharTopo() {
     $("fonte-info").textContent = "Nenhuma coleta registrada";
     $("coleta-info").textContent = "Rode: python -m captacao coletar --uf SP";
   }
+  $("sidebar-atualizado").textContent = c ? `Base atualizada ${dataBR(c.quando)}` : "Base sem coleta";
   const abas = ESTAGIOS.map((e) => el("button", {
       class: "aba", role: "tab", type: "button", id: `aba-${e.id}`, "aria-selected": String(e.id === estado.estagio),
       "aria-controls": "lista", tabindex: e.id === estado.estagio ? "0" : "-1",
