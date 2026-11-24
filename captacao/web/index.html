@@ -88,17 +88,16 @@
   .aba[aria-selected="true"] .contagem { color: var(--destaque-escuro); }
 
   /* layout */
-  .corpo { max-width: 1320px; margin: 0 auto; padding: var(--sp-5); display: grid;
-           grid-template-columns: 280px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
-  aside.filtros {
-    padding: 0 var(--sp-4) var(--sp-4) 0; position: sticky; top: var(--sp-4); max-height: calc(100vh - 32px); overflow: auto;
-  }
+  .corpo { max-width: 1320px; margin: 0 auto; padding: var(--sp-5); display: block; }
   .filtros-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
                   padding-bottom: 10px; border-bottom: 1px solid var(--borda-forte); }
-  .filtros-topo h2 { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-3); margin: 0; }
+  .filtros-topo h2 { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-3); margin: 0;
+                     display: flex; align-items: center; gap: 6px; }
+  .filtros-topo h2 .icone { color: var(--bronze); }
   fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
   legend, .rotulo-campo { font-size: 12.5px; font-weight: 650; color: var(--texto-2);
                           text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; padding: 0; display: block; }
+  /* grupo de filtro: lista recolhível na gaveta mobile; pill com painel suspenso no desktop (ver media query abaixo) */
   .filtro-grupo { border-bottom: 1px solid var(--borda); margin: 0 0 12px; padding-bottom: 10px; }
   .filtro-grupo summary {
     cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -112,7 +111,7 @@
     font-family: var(--mono); font-weight: 600; font-size: 11px; color: var(--destaque-escuro);
     background: var(--destaque-claro); border-radius: 999px; padding: 1px 7px; display: none;
   }
-  .filtro-grupo:not([open]) .marcador-grupo.tem-marcados { display: inline-block; }
+  .filtro-grupo .marcador-grupo.tem-marcados { display: inline-block; }
   .opcao { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 14px; }
   .opcao input { margin: 3px 0 0; accent-color: var(--destaque); width: 16px; height: 16px; flex: none; }
   .opcao .qtd { margin-left: auto; color: var(--texto-3); font-size: 13px; padding-left: 8px; }
@@ -135,16 +134,33 @@
   .btn:disabled { opacity: .5; cursor: default; }
   .fechar-gaveta { display: none; }
 
+  /* filtros em cima no desktop (acima de 860px): a gaveta mobile vira uma barra de pills com painel suspenso */
+  @media (min-width: 861px) {
+    aside.filtros { margin-bottom: var(--sp-5); }
+    .filtros-topo { border-bottom: 0; margin-bottom: 8px; padding-bottom: 0; }
+    .filtros-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filtro-grupo {
+      position: relative; display: inline-flex; border-bottom: 0; margin: 0; padding-bottom: 0;
+    }
+    .filtro-grupo summary {
+      border: 1px solid var(--borda-forte); border-radius: 999px; padding: 7px 13px; background: var(--superficie);
+      text-transform: none; letter-spacing: 0; font-size: 13px;
+    }
+    .filtro-grupo[open] summary, .filtro-grupo summary:hover { border-color: var(--destaque-escuro); color: var(--destaque-escuro); }
+    .filtro-grupo .painel-filtro {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 230px; max-width: 320px;
+      background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(22,24,29,.12); padding: 14px; max-height: 360px; overflow: auto;
+    }
+    .filtro-grupo .painel-filtro.dupla { display: grid; }
+  }
+
   /* resultados */
   .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
   .barra .busca-rapida { flex: 1 1 260px; order: -1; }
   .barra .total { font-size: 16px; font-weight: 600; }
   .barra .ordem-atual { color: var(--texto-3); font-size: 13.5px; }
   .abrir-gaveta { display: none; margin-left: auto; }
-  .recolher-filtros { margin-left: auto; }
-  .corpo.filtros-recolhidas .recolher-filtros::after { content: " ▸"; }
-  .corpo.filtros-recolhidas aside.filtros { display: none; }
-  .corpo.filtros-recolhidas { grid-template-columns: minmax(0, 1fr); }
   .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
   .lista[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
   .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px; transition: opacity .14s ease, transform .14s ease; }
@@ -264,20 +280,19 @@
   .aviso.erro { background: var(--erro); }
 
   .veu { display: none; }
-  .corpo.sem-filtros { grid-template-columns: minmax(0, 1fr); }
-  .corpo.sem-filtros aside.filtros, .corpo.sem-filtros .abrir-gaveta, .corpo.sem-filtros .recolher-filtros { display: none; }
+  .corpo.sem-filtros aside.filtros, .corpo.sem-filtros .abrir-gaveta { display: none; }
 
   @media (max-width: 860px) {
-    .corpo { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+    .corpo { padding: 16px; }
     aside.filtros {
       position: fixed; inset: 0 auto 0 0; width: min(340px, 88vw); max-height: none; height: 100%;
       border-radius: 0; z-index: 25; transform: translateX(-105%); transition: transform .2s ease;
-      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      padding: calc(16px + env(safe-area-inset-top, 0px)) var(--sp-4) var(--sp-4); overflow: auto; margin: 0 !important;
+      background: var(--superficie); box-shadow: 4px 0 24px rgba(22,24,29,.14);
     }
     aside.filtros.aberta { transform: none; }
     .veu.aberto { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
     .abrir-gaveta, .fechar-gaveta { display: inline-flex; }
-    .recolher-filtros { display: none; }
     .lista { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {
@@ -1021,49 +1036,51 @@
   <div class="veu" id="veu"></div>
   <aside class="filtros" id="filtros" aria-label="Filtros">
     <div class="filtros-topo">
-      <h2>Filtros</h2>
+      <h2><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 8v6l-4 2v-8z"/></svg></span> Filtros</h2>
       <span>
         <button type="button" class="btn btn-texto" id="limpar">Limpar filtros</button>
         <button type="button" class="btn btn-texto fechar-gaveta" id="fechar-gaveta">Fechar</button>
       </span>
     </div>
-    <form id="form-filtros" autocomplete="off">
-      <details class="filtro-grupo" open><summary>Fonte <span class="marcador-grupo" id="marcador-fonte"></span></summary><div id="f-fonte"></div></details>
-      <details class="filtro-grupo" open><summary>Modalidade <span class="marcador-grupo" id="marcador-modalidade"></span></summary><div id="f-modalidade"></div></details>
-      <details class="filtro-grupo" open><summary>Categoria <span class="marcador-grupo" id="marcador-categoria"></span></summary><div id="f-categoria"></div></details>
-      <div class="bloco">
-        <label class="rotulo-campo" for="f-cidade">Cidades</label>
-        <input class="campo" id="f-cidade" name="cidade" type="search" list="lista-cidades" placeholder="Buscar e adicionar cidade" maxlength="80"
-               aria-describedby="dica-cidades">
-        <datalist id="lista-cidades"></datalist>
-        <div id="f-cidades" class="etiquetas" aria-live="polite"></div>
-        <span class="dica" id="dica-cidades">Escolha na lista ou digite e tecle Enter. Pode adicionar várias.</span>
-      </div>
-      <div class="bloco">
-        <span class="rotulo-campo">Preço (R$)</span>
-        <div class="dupla">
+    <form id="form-filtros" class="filtros-barra" autocomplete="off">
+      <details class="filtro-grupo"><summary>Fonte <span class="marcador-grupo" id="marcador-fonte"></span></summary><div class="painel-filtro" id="f-fonte"></div></details>
+      <details class="filtro-grupo"><summary>Modalidade <span class="marcador-grupo" id="marcador-modalidade"></span></summary><div class="painel-filtro" id="f-modalidade"></div></details>
+      <details class="filtro-grupo"><summary>Categoria <span class="marcador-grupo" id="marcador-categoria"></span></summary><div class="painel-filtro" id="f-categoria"></div></details>
+      <details class="filtro-grupo"><summary>Cidade <span class="marcador-grupo" id="marcador-cidade"></span></summary>
+        <div class="painel-filtro">
+          <input class="campo" id="f-cidade" name="cidade" type="search" list="lista-cidades" placeholder="Buscar e adicionar cidade" maxlength="80"
+                 aria-describedby="dica-cidades">
+          <datalist id="lista-cidades"></datalist>
+          <div id="f-cidades" class="etiquetas" aria-live="polite"></div>
+          <span class="dica" id="dica-cidades">Escolha na lista ou digite e tecle Enter. Pode adicionar várias.</span>
+        </div>
+      </details>
+      <details class="filtro-grupo"><summary>Preço <span class="marcador-grupo" id="marcador-preco"></span></summary>
+        <div class="painel-filtro dupla">
           <div><label for="f-preco-min">mínimo</label><input class="campo num" id="f-preco-min" name="preco_min" inputmode="numeric" placeholder="sem mínimo"></div>
           <div><label for="f-preco-max">máximo</label><input class="campo num" id="f-preco-max" name="preco_max" inputmode="numeric" placeholder="sem limite"></div>
         </div>
-      </div>
-      <div class="bloco dupla">
-        <div><label class="rotulo-campo" for="f-desconto">Desconto mín. (%)</label><input class="campo num" id="f-desconto" name="desconto_min" inputmode="decimal" placeholder="qualquer"></div>
-        <div><label class="rotulo-campo" for="f-area">Terreno mín. (m²)</label><input class="campo num" id="f-area" name="area_terreno_min" inputmode="decimal" placeholder="qualquer"></div>
-      </div>
-      <div class="bloco">
-        <label class="opcao"><input type="checkbox" id="f-sem-alertas" name="sem_alertas"> Esconder imóveis com alerta</label>
-        <label class="opcao"><input type="checkbox" id="f-mostrar-encerrados" name="mostrar_leiloes_encerrados"> Mostrar leilões já encerrados</label>
-      </div>
-      <div class="bloco">
-        <label class="rotulo-campo" for="f-ordem">Ordenar por</label>
-        <select class="campo" id="f-ordem" name="ordem">
-          <option value="preco">Menor preço</option>
-          <option value="desconto">Maior desconto sobre a avaliação</option>
-          <option value="area_terreno">Maior área de terreno</option>
-          <option value="recente">Mais recentes</option>
-          <option value="leilao">Leilão mais próximo</option>
-        </select>
-      </div>
+      </details>
+      <details class="filtro-grupo"><summary>Desconto <span class="marcador-grupo" id="marcador-desconto"></span></summary>
+        <div class="painel-filtro"><label class="rotulo-campo" for="f-desconto">Desconto mín. (%)</label><input class="campo num" id="f-desconto" name="desconto_min" inputmode="decimal" placeholder="qualquer"></div>
+      </details>
+      <details class="filtro-grupo"><summary>Área <span class="marcador-grupo" id="marcador-area"></span></summary>
+        <div class="painel-filtro"><label class="rotulo-campo" for="f-area">Terreno mín. (m²)</label><input class="campo num" id="f-area" name="area_terreno_min" inputmode="decimal" placeholder="qualquer"></div>
+      </details>
+      <details class="filtro-grupo"><summary>Mais filtros <span class="marcador-grupo" id="marcador-mais"></span></summary>
+        <div class="painel-filtro">
+          <label class="opcao"><input type="checkbox" id="f-sem-alertas" name="sem_alertas"> Esconder imóveis com alerta</label>
+          <label class="opcao"><input type="checkbox" id="f-mostrar-encerrados" name="mostrar_leiloes_encerrados"> Mostrar leilões já encerrados</label>
+          <label class="rotulo-campo" for="f-ordem" style="margin-top:10px">Ordenar por</label>
+          <select class="campo" id="f-ordem" name="ordem">
+            <option value="preco">Menor preço</option>
+            <option value="desconto">Maior desconto sobre a avaliação</option>
+            <option value="area_terreno">Maior área de terreno</option>
+            <option value="recente">Mais recentes</option>
+            <option value="leilao">Leilão mais próximo</option>
+          </select>
+        </div>
+      </details>
     </form>
   </aside>
 
@@ -1077,7 +1094,6 @@
              aria-label="Buscar por matrícula, número do imóvel, processo, endereço ou bairro">
       <span class="total num" id="total" aria-live="polite"></span>
       <span class="ordem-atual" id="resumo-filtros"></span>
-      <button type="button" class="btn recolher-filtros" id="recolher-filtros" aria-controls="filtros" aria-expanded="true">Recolher filtros</button>
       <button type="button" class="btn modo-densidade" id="modo-densidade" aria-pressed="false">Linha densa</button>
       <button type="button" class="btn abrir-gaveta" id="abrir-gaveta" aria-controls="filtros" aria-expanded="false">Filtros</button>
     </div>
@@ -1488,12 +1504,17 @@ function linhaDensa(im, faixas) {
     el("span", { class: "ld-acoes" }, acoes(im)));
 }
 function marcarGruposFiltro() {
-  for (const nome of ["fonte", "modalidade", "categoria"]) {
-    const n = marcados(nome).length;
-    const el = $(`marcador-${nome}`); if (!el) continue;
+  const marcar = (nome, n) => {
+    const el = $(`marcador-${nome}`); if (!el) return;
     el.textContent = n ? String(n) : "";
     el.classList.toggle("tem-marcados", n > 0);
-  }
+  };
+  for (const nome of ["fonte", "modalidade", "categoria"]) marcar(nome, marcados(nome).length);
+  marcar("cidade", estado.cidades.length + ($("f-cidade").value.trim() ? 1 : 0));
+  marcar("preco", [$("f-preco-min"), $("f-preco-max")].filter((c) => c.value.trim()).length);
+  marcar("desconto", $("f-desconto").value.trim() ? 1 : 0);
+  marcar("area", $("f-area").value.trim() ? 1 : 0);
+  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0));
 }
 function desenharFiltrosAtivos() {
   marcarGruposFiltro();
@@ -1613,19 +1634,18 @@ $("fechar-gaveta").addEventListener("click", () => gaveta(false));
 $("veu").addEventListener("click", () => gaveta(false));
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("filtros").classList.contains("aberta")) gaveta(false); });
 
-/* recolher a barra de filtros no desktop (brief 23/11); conveniência por navegador, não persiste entre dispositivos */
-let recolhidaSalva = false;
-try { recolhidaSalva = localStorage.getItem("filtros-recolhidos") === "1"; } catch (e) { /* tudo bem */ }
-function aplicarRecolhida(recolhida) {
-  $("vista-triagem").classList.toggle("filtros-recolhidas", recolhida);
-  $("recolher-filtros").setAttribute("aria-expanded", String(!recolhida));
-  $("recolher-filtros").textContent = recolhida ? "Mostrar filtros" : "Recolher filtros";
-}
-aplicarRecolhida(recolhidaSalva);
-$("recolher-filtros").addEventListener("click", () => {
-  const recolhida = !$("vista-triagem").classList.contains("filtros-recolhidas");
-  aplicarRecolhida(recolhida);
-  try { localStorage.setItem("filtros-recolhidos", recolhida ? "1" : "0"); } catch (e) { /* tudo bem */ }
+/* filtros viraram pills horizontais com painel suspenso (brief "filtros em cima" 24/11) */
+document.querySelectorAll(".filtro-grupo > summary").forEach((s) => {
+  s.addEventListener("click", () => {
+    const meu = s.parentElement;
+    document.querySelectorAll(".filtro-grupo[open]").forEach((d) => { if (d !== meu) d.removeAttribute("open"); });
+  });
+});
+document.addEventListener("click", (ev) => {
+  document.querySelectorAll(".filtro-grupo[open]").forEach((d) => { if (!d.contains(ev.target)) d.removeAttribute("open"); });
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") document.querySelectorAll(".filtro-grupo[open]").forEach((d) => d.removeAttribute("open"));
 });
 
 /* card <-> linha densa (brief 23/11): o card continua sendo o padrão */
