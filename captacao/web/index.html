@@ -300,7 +300,7 @@
   /* link do cartão para a ficha */
   .local a { color: inherit; text-decoration: none; }
   .local a:hover { text-decoration: underline; text-decoration-color: var(--borda-forte); }
-  .rodape-cartao .links { display: flex; gap: 14px; }
+  .rodape-cartao .links { display: flex; gap: 14px; margin-left: auto; }
 
   /* ficha: cabeçalho, 4 passos em abas e um painel por vez */
   .ficha { max-width: 1120px; margin: 0 auto; padding: 16px 20px 48px; }
@@ -969,7 +969,7 @@
   .cartao .acoes { grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0; }
   .cartao .acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .cartao .acoes .btn-seguir { min-width: 0; }
-  .cartao .dobra, .cartao .alertas, .cartao .nota-triagem, .cartao .rodape-cartao {
+  .cartao .alertas, .cartao .nota-triagem, .cartao .rodape-cartao {
     grid-column: 1 / -1;
   }
 
@@ -1324,14 +1324,6 @@ function cartao(im, faixas) {
     ? (im.preco / im.valor_avaliacao - 1) * 100 : null;
   const faixa = faixaDesconto(im.desconto_pct, faixas);
 
-  // ocupação e vendedor ajudam a investigar, não a decidir se vale abrir a ficha — ficam num detalhe
-  const detalhes = [];
-  if (im.ocupacao) detalhes.push(el("dt", { text: "Ocupação" }), el("dd", { class: im.ocupacao === "ocupado" ? "acima" : "", text: im.ocupacao }));
-  if (im.comitente) detalhes.push(el("dt", { text: "Vendedor" }), el("dd", { text: im.comitente }));
-  const maisDetalhes = detalhes.length
-    ? el("details", { class: "dobra" }, el("summary", { text: "Mais detalhes" }), el("dl", { class: "valores num" }, detalhes))
-    : null;
-
   // fonte e "abrir no site" eram 2 elementos pra 1 ideia: a etiqueta da fonte agora é o próprio link
   const linkFonte = /^https:\/\//.test(im.link || "") ? im.link : null;
   const fonteTag = el(linkFonte ? "a" : "b", {
@@ -1380,13 +1372,11 @@ function cartao(im, faixas) {
     identidade,
     precoBloco,
     acoes(im),
-    maisDetalhes,
     (im.alertas.length || im.leilao_encerrado) ? el("div", { class: "alertas", "aria-label": "Alertas" },
       [...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
        im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null]) : null,
     im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null,
     el("div", { class: "rodape-cartao num" },
-      el("span", { text: `Visto pela primeira vez em ${dataBR(im.primeira_vez)}` }),
       el("span", { class: "links" }, el("a", { href: `#/imovel/${im.id}`, text: "Ficha e simulação" }))));
   return card;
 }
