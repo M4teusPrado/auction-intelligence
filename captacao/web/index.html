@@ -39,9 +39,11 @@
     --sidebar-texto: #E7E5DF;
     --sidebar-texto-2: #9A9D9F;
     --sidebar-linha: #2C2E33;
-    --l-desc1-fundo: #CFEBDD; --l-desc1-texto: #0B5D3B;
-    --l-desc2-fundo: #7FD1A8; --l-desc2-texto: #06402A;
-    --l-desc3-fundo: #12724A; --l-desc3-texto: #FFFFFF;
+    /* verde de volta (o pedido era outras tonalidades, não trocar a cor) — reusa a família --sucesso já
+       existente no app em vez de inventar uma paleta nova (achado 25/11-h) */
+    --l-desc1-fundo: #DCEEE3; --l-desc1-texto: #237A4E;
+    --l-desc2-fundo: #7FD1A8; --l-desc2-texto: #12724A;
+    --l-desc3-fundo: #0C5A39; --l-desc3-texto: #0C5A39;
     --sp-1: 4px;
     --sp-2: 8px;
     --sp-3: 12px;
@@ -104,7 +106,13 @@
     font-size: 12.5px; font-weight: 650; color: var(--texto-2); text-transform: uppercase; letter-spacing: .04em; padding: 2px 0 6px;
   }
   .filtro-grupo summary::-webkit-details-marker { display: none; }
-  .filtro-grupo summary::after { content: "▾"; font-size: 10px; color: var(--texto-3); transition: transform .12s ease; }
+  /* "▾" como glifo de fonte ficava desalinhado verticalmente (métrica do caractere, não da caixa) — ícone desenhado, igual ao resto do app (achado 25/11) */
+  .filtro-grupo summary::after {
+    content: ""; width: 10px; height: 10px; flex: none; background-color: var(--texto-3);
+    -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat center / contain;
+    mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat center / contain;
+    transition: transform .12s ease;
+  }
   .filtro-grupo:not([open]) summary::after { transform: rotate(-90deg); }
   .filtro-grupo:not([open]) summary { padding-bottom: 2px; }
   .filtro-grupo .marcador-grupo {
@@ -146,6 +154,9 @@
       border: 1px solid var(--borda-forte); border-radius: 999px; padding: 7px 13px; background: var(--superficie);
       text-transform: none; letter-spacing: 0; font-size: 13px;
     }
+    /* a regra mobile ".filtro-grupo:not([open]) summary" aperta o padding de baixo pro acordeão da gaveta;
+       sem resetar aqui, ela vazava pro pill do desktop e descentralizava texto/seta/contador (achado 25/11) */
+    .filtro-grupo:not([open]) summary { padding-bottom: 7px; }
     .filtro-grupo[open] summary, .filtro-grupo summary:hover { border-color: var(--destaque-escuro); color: var(--destaque-escuro); }
     .filtro-grupo .painel-filtro {
       position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 230px; max-width: 320px;
@@ -164,8 +175,8 @@
   .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .lista[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
   .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px; transition: opacity .14s ease, transform .14s ease; }
-  .cartao.saindo, .linha-densa.saindo { opacity: 0; transform: scale(.97); }
-  @media (prefers-reduced-motion: reduce) { .cartao, .linha-densa { transition: none; } }
+  .cartao.saindo { opacity: 0; transform: scale(.97); }
+  @media (prefers-reduced-motion: reduce) { .cartao { transition: none; } }
   .filtros-ativos { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 var(--sp-3); }
   .chip-filtro {
     appearance: none; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto-2);
@@ -174,31 +185,7 @@
   .chip-filtro:hover { background: var(--borda); color: var(--texto); }
   .chip-filtro span { color: var(--texto-3); font-weight: 700; }
 
-  /* linha densa: alternativa ao card, pra escanear muitos itens de uma vez (brief 23/11) */
-  .lista.denso { display: flex; flex-direction: column; gap: 8px; }
-  .linha-densa {
-    display: grid; grid-template-columns: 90px 1fr 110px 90px 110px 130px auto; align-items: center; gap: 10px;
-    padding: 8px 10px; border-bottom: 1px solid var(--borda); border-left: 4px solid transparent;
-    font-size: 13px; min-height: 32px; content-visibility: auto; contain-intrinsic-size: 0 64px;
-  }
-  .linha-densa.desc-1 { border-left-color: var(--l-desc1-fundo); }
-  .linha-densa.desc-2 { border-left-color: var(--l-desc2-fundo); }
-  .linha-densa.desc-3 { border-left-color: var(--l-desc3-fundo); }
-  .linha-densa:hover { background: var(--borda); }
-  .linha-densa .ld-fonte { color: var(--texto-3); font-size: 11px; text-transform: uppercase; }
-  .linha-densa .ld-local { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .linha-densa .ld-local a { color: var(--texto); text-decoration: none; font-weight: 600; }
-  .linha-densa .ld-num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-  .linha-densa .ld-acoes { display: flex; gap: 4px; justify-self: end; }
-  .linha-densa .ld-acoes .btn { min-height: 26px; padding: 2px 8px; font-size: 12px; }
-  .ld-num.sel-desc-1 { color: var(--l-desc1-texto); font-weight: 650; }
-  .ld-num.sel-desc-2 { color: var(--l-desc2-texto); font-weight: 650; }
-  .ld-num.sel-desc-3 { color: var(--l-desc3-texto); font-weight: 650; }
-  .cartao.foco-teclado, .linha-densa.foco-teclado { outline: 2px solid var(--destaque); outline-offset: 2px; }
-  @media (max-width: 760px) {
-    .linha-densa { display: flex; flex-wrap: wrap; align-items: center; }
-    .linha-densa .ld-local { flex: 1 1 100%; order: -1; }
-  }
+  .cartao.foco-teclado { outline: 2px solid var(--destaque); outline-offset: 2px; }
 
   .cartao {
     background: var(--superficie); border: 1px solid var(--borda); border-left: 4px solid transparent;
@@ -207,9 +194,12 @@
   .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
   .cartao.desc-2 { border-left-color: var(--l-desc2-fundo); }
   .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
-  .cartao-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  /* fonte+id ficava "flutuando" encostada na borda direita da coluna (que pode ficar bem larga),
+     parecendo pertencer ao bloco financeiro em vez de à identidade do imóvel (achado 25/11-c) */
+  .cartao-topo { display: flex; justify-content: flex-start; gap: 10px; align-items: baseline; flex-wrap: wrap; }
   .categoria { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); }
   .categoria .tipo { color: var(--texto-3); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .topo-sep { color: var(--texto-3); }
   .id-fonte { font-size: 12px; color: var(--texto-3); font-family: var(--mono); }
   .fonte-tag { font-family: var(--sans); }
   a.fonte-tag { text-decoration: none; }
@@ -224,7 +214,6 @@
   .valores dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .valores .area { white-space: nowrap; }
   .nota-fonte { font-size: 12px; color: var(--texto-3); }
-  .nota-lista { margin: -4px 0 var(--sp-3); }
   .avaliacao-linha { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--texto-2); }
   .avaliacao-linha .rot { color: var(--texto-3); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
   .avaliacao-linha b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -234,9 +223,6 @@
                      border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
   .nota-triagem { background: var(--borda); border-radius: var(--raio); padding: 6px 10px; font-size: 13.5px; overflow-wrap: anywhere; }
   .nota-triagem b { font-weight: 600; }
-  .rodape-cartao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12.5px; color: var(--texto-3);
-                   border-top: 1px solid var(--borda); padding-top: 8px; margin-top: 2px; }
-  .rodape-cartao a { color: var(--destaque); font-weight: 600; }
   .acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
   .acoes .btn { flex: 0 1 auto; }
   .acoes .btn-seguir { min-width: 150px; }
@@ -248,13 +234,6 @@
   }
   #vista-triagem .acoes .btn-depois:hover { background: var(--borda); color: var(--texto); }
   #vista-triagem .acoes .btn-descartar:hover { background: #fdeceb; color: var(--erro); }
-  .form-nota { display: grid; gap: 8px; }
-  .form-nota textarea { resize: vertical; min-height: 64px; width: 100%; }
-  .form-nota .acoes { justify-content: flex-end; }
-  .form-nota .acoes .btn { flex: 0 1 auto; }
-  /* a nota precisa da largura inteira do card, não só da coluna de 168px das ações (achado ao vivo 24/11) */
-  .cartao .form-nota { grid-column: 1 / -1; }
-
   .vazio, .erro-caixa { background: var(--superficie); border: 1px dashed var(--borda-forte); border-radius: var(--raio);
                          padding: 32px 20px; text-align: center; color: var(--texto-2); grid-column: 1 / -1; }
   .erro-caixa { border-style: solid; border-color: #efb7b1; background: var(--erro-fundo); color: var(--erro); }
@@ -302,7 +281,6 @@
   /* link do cartão para a ficha */
   .local a { color: inherit; text-decoration: none; }
   .local a:hover { text-decoration: underline; text-decoration-color: var(--borda-forte); }
-  .rodape-cartao .links { display: flex; gap: 14px; margin-left: auto; }
 
   /* ficha: cabeçalho, 4 passos em abas e um painel por vez */
   .ficha { max-width: 1120px; margin: 0 auto; padding: 16px 20px 48px; }
@@ -768,7 +746,8 @@
                color: var(--texto-3); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; line-height: 1; }
   .ajuda-btn[aria-expanded="true"] { background: var(--destaque); border-color: var(--destaque); color: #fff; }
   #painel-simular .ajuda-btn[aria-expanded="true"] { background: var(--sucesso); border-color: var(--sucesso); }
-  .cartao-resultado { border: 2px solid var(--sucesso); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; position: sticky; top: 16px; }
+  /* top:16px ficava atrás da .ficha-fixa (~48px, z-index 30) ao rolar — mesmo ajuste que .inv-doc já usa (achado 25/11) */
+  .cartao-resultado { border: 2px solid var(--sucesso); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); }
   .cartao-resultado small { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); font-weight: 650; }
   .cartao-resultado .btn-primario { background: var(--sucesso); border-color: var(--sucesso); }
   .cartao-resultado .btn-primario:hover { background: var(--sucesso-escuro); border-color: var(--sucesso-escuro); }
@@ -937,48 +916,65 @@
 
   /* listagem: superfície plana com hairline, sem card-com-sombra (brief 24/11) */
   .cartao {
-    border: 0; border-bottom: 1px solid var(--borda); border-left: 3px solid transparent; border-radius: 0; padding: 22px 4px 22px 17px;
-    display: grid; grid-template-columns: minmax(0, 1fr) auto 168px; column-gap: 28px; row-gap: 10px; align-items: start;
+    border: 0; border-bottom: 1px solid var(--borda); border-left: 3px solid transparent; border-radius: 0; padding: 18px 17px;
+    display: grid; grid-template-columns: minmax(230px, 340px) 1fr 168px; column-gap: 28px; row-gap: 10px; align-items: start;
   }
   /* desconto reaparece como sinal real na própria linha, não só no selo (v3 25/11) */
   .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
   .cartao.desc-2 { border-left-color: var(--l-desc2-fundo); }
   .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
+  /* clique no card inteiro já analisa (achado 25/11): precisa parecer clicável */
+  .cartao.clicavel { cursor: pointer; }
+  .cartao.clicavel:hover { background: var(--borda); }
   .icone { display: inline-flex; width: 15px; height: 15px; vertical-align: -2px; flex: none; }
   .icone svg { width: 100%; height: 100%; }
   .ct-identidade { grid-column: 1; display: grid; gap: 4px; }
-  .ct-areas { display: flex; gap: 16px; margin-top: 4px; flex-wrap: wrap; }
-  .ct-area-chip { font-size: 13px; color: var(--texto-2); display: inline-flex; align-items: center; gap: 5px; }
-  .ct-area-chip b { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--texto); }
-  .ct-area-chip small { color: var(--texto-3); }
   .ct-modalidade { font-size: 12.5px; color: var(--texto-3); margin-top: 2px; }
   /* pontos (preço/desconto/área/praça) separados por uma linha suave, como na referência do Mateus (25/11)
      nome "pt" (não "ponto") de propósito: ".ponto" já existe pro status-dot da Investigação e colidia (altura 10px fixa) */
-  .ct-pontos { grid-column: 2; display: flex; align-items: flex-start; gap: 22px; }
-  .pt { display: flex; flex-direction: column; gap: 4px; min-width: 92px; }
-  .pt + .pt { border-left: 1px solid var(--borda); padding-left: 22px; }
+  /* align-items:stretch (não flex-start): as colunas têm alturas diferentes (preço tem legenda, área às vezes
+     tem 2 linhas) — com flex-start a divisória parava na altura do próprio conteúdo e ficava curta e torta (achado 25/11-c) */
+  /* identidade tinha largura 1fr (crescia sem limite em telas largas, abrindo um vão enorme até o preço, sem
+     nenhuma barra ali); agora quem cresce é este bloco — e ganha sua própria divisória, igual às internas (achado 25/11-d) */
+  .ct-pontos { grid-column: 2; display: flex; align-items: stretch; gap: 22px;
+               border-left: 1px solid var(--borda-forte); padding-left: 22px; }
+  .pt { display: flex; flex-direction: column; gap: 4px; flex: 1 1 92px; min-width: 92px; }
+  .pt + .pt { border-left: 1px solid var(--borda-forte); padding-left: 22px; }
   .pt .rotulo-ponto { font-size: 11px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
   .pt .valor { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 650; color: var(--texto);
                display: flex; align-items: center; gap: 5px; white-space: nowrap; }
   .pt .legenda-ponto { color: var(--texto-3); font-size: 11.5px; }
   .pt .legenda-ponto[title] { cursor: help; }
   .pt-preco .valor { font-size: 20px; }
+  /* desconto e área: o rótulo fica no topo (mesma posição vertical de sempre), mas centralizado
+     horizontalmente; o número (e sua legenda, quando existe) centraliza nos dois eixos no espaço
+     que sobra abaixo do rótulo (achado 25/11-k/l) */
+  .pt-desconto .rotulo-ponto, .pt-area .rotulo-ponto { text-align: center; }
+  .pt-valor-centro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .pt-desconto .valor { font-size: 24px; }
+  .pt-area .valor { font-size: 22px; }
+  /* área não tinha cor (ao contrário do desconto, que já "pesa" mais por ser verde) — compensa com mais peso de fonte,
+     sem acrescentar mais uma cor na linha (acima do limite habitual, mono é fonte variável e aguenta) (achado 25/11-i) */
+  .pt-area .valor { font-weight: 750; }
   .pt-desconto .valor.tier-1 { color: var(--l-desc1-texto); }
   .pt-desconto .valor.tier-2 { color: var(--l-desc2-texto); }
   .pt-desconto .valor.tier-3 { color: var(--l-desc3-texto); }
   .pt-desconto .valor.tier-acima { color: var(--erro); }
-  .pt-praca .valor { font-size: 14px; font-weight: 600; }
-  .cartao .acoes { grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0; }
+  /* operacional, não financeiro: peso mais leve que preço/desconto de propósito (brief 25/11) */
+  .pt-praca .valor { font-size: 14px; font-weight: 500; color: var(--texto-2); }
+  .cartao .acoes { grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0;
+                   border-left: 1px solid var(--borda-forte); padding-left: 22px; }
   .cartao .acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .cartao .acoes .btn-seguir { min-width: 0; }
-  .cartao .alertas, .cartao .nota-triagem, .cartao .rodape-cartao {
+  .cartao .alertas, .cartao .nota-triagem {
     grid-column: 1 / -1;
   }
 
   @media (max-width: 760px) {
     .cartao { grid-template-columns: minmax(0, 1fr); }
-    .ct-pontos { grid-column: 1; flex-wrap: wrap; row-gap: 12px; }
-    .cartao .acoes { grid-column: 1; flex-direction: row; }
+    /* empilhado embaixo da identidade, não ao lado — a divisória esquerda não faz sentido aqui (achado 25/11-d) */
+    .ct-pontos { grid-column: 1; flex-wrap: wrap; row-gap: 12px; border-left: 0; padding-left: 0; }
+    .cartao .acoes { grid-column: 1; flex-direction: row; border-left: 0; padding-left: 0; }
   }
 
   @media (max-width: 980px) {
@@ -1092,20 +1088,15 @@
   </aside>
 
   <main id="conteudo-lista" tabindex="-1">
-    <p class="intro">Cada imóvel passa pelas mesmas 4 etapas dentro da ficha: o imóvel, investigar, simular e decidir.
-      As abas acima mostram onde cada um está — clique num card pra abrir a ficha e decidir se ele segue
-      <b>para analisar</b>, fica <b>para depois</b>, ou é <b>descartado</b>.</p>
     <div class="barra">
       <input class="campo busca-rapida" type="search" id="busca-rapida" maxlength="80"
              placeholder="Buscar por matrícula, nº do imóvel, processo, endereço ou bairro"
              aria-label="Buscar por matrícula, número do imóvel, processo, endereço ou bairro">
       <span class="total num" id="total" aria-live="polite"></span>
       <span class="ordem-atual" id="resumo-filtros"></span>
-      <button type="button" class="btn modo-densidade" id="modo-densidade" aria-pressed="false">Linha densa</button>
       <button type="button" class="btn abrir-gaveta" id="abrir-gaveta" aria-controls="filtros" aria-expanded="false">Filtros</button>
     </div>
     <div class="filtros-ativos" id="filtros-ativos" aria-label="Filtros ativos" hidden></div>
-    <p class="nota-fonte nota-lista">Avaliação e desconto são os informados por cada fonte, não valor de mercado.</p>
     <div class="lista" id="lista" aria-live="polite"></div>
     <nav class="paginacao" id="paginacao" aria-label="Páginas" hidden></nav>
   </main>
@@ -1154,9 +1145,7 @@ const dec = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const pct = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const $ = (id) => document.getElementById(id);
 
-let densoSalvo = false;
-try { densoSalvo = localStorage.getItem("lista-densa") === "1"; } catch (e) { /* sem armazenamento: tudo bem */ }
-const estado = { estagio: "identificado", pagina: 1, resumo: null, opcoes: null, carregando: 0, cidades: [], denso: densoSalvo };
+const estado = { estagio: "identificado", pagina: 1, resumo: null, opcoes: null, carregando: 0, cidades: [] };
 let ultimoAviso = null, timerAviso = null;
 
 /* ---------- utilidades ---------- */
@@ -1300,8 +1289,6 @@ function icone(miolo, viewBox) {
   return span;
 }
 const ICONES = {
-  area: '<path d="M4 20V9l8-6 8 6v11"/><path d="M9 20v-7h6v7"/>',
-  terreno: '<rect x="4" y="4" width="16" height="16" rx="1.5"/>',
   calendario: '<rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
   seta: '<path d="M5 12h13M13 6l6 6-6 6"/>',
   marcador: '<path d="M6 3.5h12v17l-6-4-6 4z"/>',
@@ -1310,13 +1297,6 @@ const ICONES = {
   funil: '<path d="M4 5h16l-6 8v6l-4 2v-8z"/>',
 };
 function cartao(im, faixas) {
-  const areas = [["privativa", im.area_privativa], ["terreno", im.area_terreno], ["total", im.area_total]]
-    .filter(([, v]) => v != null);
-  // chips de área com ícone, no lugar da lista dt/dd — mais perto da composição da referência
-  const areasChips = areas.length ? el("div", { class: "ct-areas" }, areas.map(([n, v]) =>
-    el("span", { class: "ct-area-chip" }, icone(n === "terreno" ? ICONES.terreno : ICONES.area), " ",
-      el("b", { text: m2(v) }), el("small", { text: ` ${n}` })))) : null;
-
   // avaliação só aparece quando sinaliza algo (desconto real ou preço acima) — sem sinal, a linha some
   const acima = im.preco != null && im.valor_avaliacao && im.preco > im.valor_avaliacao
     ? (im.preco / im.valor_avaliacao - 1) * 100 : null;
@@ -1331,17 +1311,24 @@ function cartao(im, faixas) {
   const identidade = el("div", { class: "ct-identidade" },
     el("div", { class: "cartao-topo" },
       el("span", { class: "categoria" }, im.categoria || "?", el("span", { class: "tipo", text: im.tipo && im.tipo !== im.categoria ? ` · ${im.tipo}` : "" })),
+      el("span", { class: "topo-sep", "aria-hidden": "true", text: "·" }),
       el("span", { class: "id-fonte num" }, fonteTag, ` · ${im.id_fonte}`)),
     el("div", { class: "local" }, el("a", { href: `#/imovel/${im.id}` }, tituloCaso(im.cidade),
       im.bairro ? el("span", { class: "bairro", text: ` · ${tituloCaso(im.bairro)}` }) : null)),
     el("div", { class: "endereco", title: im.endereco || "", text: im.endereco || "endereço não informado" }),
-    areasChips,
     el("div", { class: "ct-modalidade", text: im.modalidade || "" }));
 
   // "pontos" com linha suave entre eles, no lugar do bloco único de preço (brief 25/11)
   const areaDestaque = im.area_total ?? im.area_terreno ?? im.area_privativa;
-  const descontoClasse = faixa ? `tier-${faixa}` : (acima != null ? "tier-acima" : "");
-  const descontoTexto = faixa ? `${pct.format(im.desconto_pct)}%` : (acima != null ? `${pct.format(acima)}% acima` : "—");
+  // privativa/terreno viram legenda do ponto de área (não chips à parte): um grupo financeiro só, sem repetir o mesmo m² (brief 25/11)
+  const areaLegenda = [["privativa", im.area_privativa], ["terreno", im.area_terreno]]
+    .filter(([, v]) => v != null && v !== areaDestaque)
+    .map(([n, v]) => `${m2(v)} ${n}`).join(" · ");
+  const descontoValor = faixa
+    ? el("div", { class: `valor num tier-${faixa}`, text: `${pct.format(im.desconto_pct)}%` })
+    : acima != null
+      ? el("div", { class: "valor num tier-acima", text: `${pct.format(acima)}%` })
+      : el("div", { class: "valor num", text: "—" });
 
   const precoBloco = el("div", { class: "ct-pontos" },
     el("div", { class: "pt pt-preco" },
@@ -1353,36 +1340,46 @@ function cartao(im, faixas) {
         `Avaliação: ${brl.format(im.valor_avaliacao)} `, el("span", { "aria-hidden": "true", text: "ⓘ" })) : null),
     el("div", { class: "pt pt-desconto" },
       el("small", { class: "rotulo-ponto", text: "Desconto" }),
-      el("div", { class: `valor num ${descontoClasse}`, text: descontoTexto })),
+      el("div", { class: "pt-valor-centro" },
+        descontoValor,
+        acima != null ? el("small", { class: "legenda-ponto", text: "acima" }) : null)),
     el("div", { class: "pt pt-area" },
       el("small", { class: "rotulo-ponto", text: "Área total" }),
-      el("div", { class: "valor num", text: areaDestaque != null ? m2(areaDestaque) : "—" })),
+      el("div", { class: "pt-valor-centro" },
+        el("div", { class: "valor num", text: areaDestaque != null ? m2(areaDestaque) : "—" }),
+        areaLegenda ? el("small", { class: "legenda-ponto num", text: areaLegenda }) : null)),
+    // coluna fixa (não some quando falta data): mantém a grade e as divisórias alinhadas entre os cards (achado 25/11-e)
+    // peso visual mais discreto que preço/desconto: é operacional, não financeiro (brief 25/11)
     el("div", { class: "pt pt-praca" },
       el("small", { class: "rotulo-ponto", text: "Próxima praça" }),
       im.proxima_praca
         ? el("div", { class: "valor num" }, icone(ICONES.calendario), " ", dataHora(im.proxima_praca).slice(0, 10))
-        : el("div", { class: "valor", text: "—" }),
-      im.proxima_praca && im.proxima_praca_valor != null
+        : el("div", { class: "valor num", text: "—" }),
+      im.proxima_praca_valor != null
         ? el("small", { class: "legenda-ponto num", text: brl.format(im.proxima_praca_valor) }) : null));
 
-  const card = el("article", { class: "cartao" + (faixa ? ` desc-${faixa}` : ""), "data-id": im.id,
-      "aria-label": `${im.tipo || im.categoria} em ${im.cidade}` },
+  const podeAnalisar = im.estagio === "identificado";
+  const card = el("article", { class: "cartao" + (faixa ? ` desc-${faixa}` : "") + (podeAnalisar ? " clicavel" : ""), "data-id": im.id,
+      "aria-label": `${im.tipo || im.categoria} em ${im.cidade}`,
+      onclick: podeAnalisar ? (ev) => {
+        // clique no fundo do card = Analisar; links e botões continuam com seu próprio comportamento
+        if (ev.target.closest("a, button, textarea")) return;
+        triar(ev.currentTarget.querySelector(".btn-seguir"), im, "analisar");
+      } : null },
     identidade,
     precoBloco,
     acoes(im),
     (im.alertas.length || im.leilao_encerrado) ? el("div", { class: "alertas", "aria-label": "Alertas" },
       [...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
        im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null]) : null,
-    im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null,
-    el("div", { class: "rodape-cartao num" },
-      el("span", { class: "links" }, el("a", { href: `#/imovel/${im.id}`, text: "Ficha e simulação" }))));
+    im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null);
   return card;
 }
 function acoes(im) {
   const caixa = el("div", { class: "acoes" });
   if (im.estagio === "identificado") {
     caixa.append(
-      el("button", { type: "button", class: "btn btn-seguir", onclick: (ev) => abrirNota(ev.currentTarget.closest(".cartao"), im) },
+      el("button", { type: "button", class: "btn btn-seguir", onclick: (ev) => triar(ev.currentTarget, im, "analisar") },
         "Analisar ", icone(ICONES.seta)),
       el("button", { type: "button", class: "btn btn-depois", onclick: (ev) => triar(ev.currentTarget, im, "depois") },
         icone(ICONES.marcador), " Depois"),
@@ -1394,22 +1391,8 @@ function acoes(im) {
   }
   return caixa;
 }
-function abrirNota(card, im) {
-  const atual = card.querySelector(".acoes");
-  const idCampo = `nota-${im.id}`;
-  const area = el("textarea", { class: "campo", id: idCampo, maxlength: "1000", placeholder: "Ex.: conferir matrícula e ocupação" });
-  const form = el("form", { class: "form-nota", onsubmit: (ev) => { ev.preventDefault(); triar(ev.submitter || form, im, "analisar", area.value); } },
-    el("label", { for: idCampo, class: "rotulo-campo", text: "Nota (opcional)" }), area,
-    el("div", { class: "acoes" },
-      el("button", { type: "submit", class: "btn btn-primario", text: "Confirmar análise" }),
-      el("button", { type: "button", class: "btn", text: "Cancelar", onclick: () => { form.replaceWith(acoes(im)); card.querySelector(".acoes .btn").focus(); } })));
-  area.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) form.requestSubmit(); });
-  atual.replaceWith(form);
-  area.focus();
-}
-
 async function triar(origem, im, para, nota) {
-  const card = origem.closest(".cartao, .linha-densa");
+  const card = origem.closest(".cartao");
   card.querySelectorAll("button, textarea").forEach((b) => (b.disabled = true));
   try {
     const corpo = { para };
@@ -1417,8 +1400,7 @@ async function triar(origem, im, para, nota) {
     const novo = await api(`/api/imoveis/${im.id}/triagem`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     if (para === "analisar") {
-      // comprometer a investigar não pode ser um clique que não leva a nada: abre a ficha já na Investigar
-      fichaEstado.abaForcada = "investigar";
+      // mesmo destino do link "Ficha e simulação": abre na aba padrão, sem forçar Investigar (achado 25/11)
       location.hash = `#/imovel/${im.id}`;
       return;
     }
@@ -1490,27 +1472,6 @@ function desenharTotal() {
   $("total").textContent = `${n.toLocaleString("pt-BR")} ${n === 1 ? "imóvel" : "imóveis"}`;
 }
 
-function diasAte(iso) {
-  return Math.ceil((new Date(iso) - new Date()) / 86400000);
-}
-function pracaCurta(iso, valor) {
-  if (!iso) return "-";
-  const dias = diasAte(iso), data = dataHora(iso).slice(0, 5);
-  const quando = dias < 0 ? "já passou" : dias === 0 ? "hoje" : `em ${dias} dia${dias > 1 ? "s" : ""}`;
-  return `${data} · ${quando}` + (valor == null ? "" : ` · ${brl.format(valor)}`);
-}
-function linhaDensa(im, faixas) {
-  const faixa = faixaDesconto(im.desconto_pct, faixas);
-  return el("div", { class: "linha-densa" + (faixa ? ` desc-${faixa}` : ""), "data-id": im.id },
-    el("span", { class: "ld-fonte", text: nomeFonte(im.fonte) }),
-    el("span", { class: "ld-local" }, el("a", { href: `#/imovel/${im.id}`, title: im.endereco || "" },
-      tituloCaso(im.cidade), im.bairro ? ` · ${tituloCaso(im.bairro)}` : "")),
-    el("span", { class: "ld-num", text: im.preco == null ? "-" : brl.format(im.preco) }),
-    el("span", { class: "ld-num" + (faixa ? ` sel-desc-${faixa}` : ""), text: faixa ? `${pct.format(im.desconto_pct)}%` : "-" }),
-    el("span", { class: "ld-num", text: pracaCurta(im.proxima_praca, im.proxima_praca_valor) }),
-    el("span", { class: "ld-num", text: im.modalidade || "-" }),
-    el("span", { class: "ld-acoes" }, acoes(im)));
-}
 function marcarGruposFiltro() {
   const marcar = (nome, n) => {
     const el = $(`marcador-${nome}`); if (!el) return;
@@ -1561,7 +1522,6 @@ async function carregarLista() {
     if (meu !== estado.carregando) return;           // resposta antiga: ignora
     estado.total = r.total; desenharTotal();
     $("resumo-filtros").textContent = `ordenado por ${ORDEM_TEXTO[r.ordem]}`;
-    lista.classList.toggle("denso", estado.denso);
     if (!r.itens.length) {
       const e = ESTAGIOS.find((x) => x.id === estado.estagio);
       lista.replaceChildren(el("div", { class: "vazio" },
@@ -1569,7 +1529,7 @@ async function carregarLista() {
         ativos ? el("button", { type: "button", class: "btn", text: "Limpar filtros", onclick: limparFiltros }) : null));
     } else {
       const faixas = faixasDesconto(r.itens);
-      lista.replaceChildren(...r.itens.map((im) => estado.denso ? linhaDensa(im, faixas) : cartao(im, faixas)));
+      lista.replaceChildren(...r.itens.map((im) => cartao(im, faixas)));
     }
     indiceFoco = -1;
     desenharPaginacao(r.pagina, r.paginas);
@@ -1671,22 +1631,9 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") document.querySelectorAll(".filtro-grupo[open]").forEach((d) => d.removeAttribute("open"));
 });
 
-/* card <-> linha densa (brief 23/11): o card continua sendo o padrão */
-function aplicarDensidade(denso) {
-  estado.denso = denso;
-  $("modo-densidade").setAttribute("aria-pressed", String(denso));
-  $("modo-densidade").textContent = denso ? "Ver em cards" : "Linha densa";
-}
-aplicarDensidade(estado.denso);
-$("modo-densidade").addEventListener("click", () => {
-  aplicarDensidade(!estado.denso);
-  try { localStorage.setItem("lista-densa", estado.denso ? "1" : "0"); } catch (e) { /* tudo bem */ }
-  carregarLista();
-});
-
 /* atalhos de teclado na Fila: j/k navegam, Enter abre, a/l/d decidem, z desfaz (brief 23/11) */
 let indiceFoco = -1;
-function itensDaLista() { return [...$("lista").querySelectorAll(".cartao, .linha-densa")]; }
+function itensDaLista() { return [...$("lista").querySelectorAll(".cartao")]; }
 function focarItem(i) {
   const itens = itensDaLista(); if (!itens.length) return;
   itens.forEach((it) => it.classList.remove("foco-teclado"));
@@ -3121,8 +3068,8 @@ const PASSOS = [
   { tela: "triagem", alvo: () => document.querySelector(".cartao .acoes"), titulo: "4. Decida em um clique",
     texto: () => "Analisar, Depois ou Descartar. O cartão sai da lista e aparece a opção Desfazer. Tudo fica registrado; desfazer grava uma linha nova, nada é apagado.",
     extra: miniBotoes },
-  { tela: "triagem", alvo: () => document.querySelector(".cartao .links a"), titulo: "5. Abra a ficha do imóvel",
-    texto: () => "Clique no nome da cidade ou em Ficha e simulação. No próximo passo o tour abre a ficha deste imóvel.",
+  { tela: "triagem", alvo: () => document.querySelector(".cartao"), titulo: "5. Abra a ficha do imóvel",
+    texto: () => "Clique em qualquer parte do cartão. No próximo passo o tour abre a ficha deste imóvel.",
     extra: () => miniFluxo(FLUXO, 2) },
   { tela: "ficha", aba: "imovel", alvo: () => $("ficha-abas"), titulo: "6. A ficha em quatro passos",
     texto: () => "Cada imóvel é analisado em sequência: O imóvel, Investigar, Simular e Decidir. Embaixo de cada passo aparece como ele está: alertas, itens conferidos, lucro e estágio.",
