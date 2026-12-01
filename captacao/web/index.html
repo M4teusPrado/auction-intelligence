@@ -223,6 +223,9 @@
                      border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
   .etiqueta-ok { background: var(--sucesso-claro); color: var(--sucesso-escuro); border: 1px solid var(--sucesso);
                  border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
+  .tambem-em { font-size: 13px; color: var(--texto-2); }
+  .tambem-em a { font-weight: 600; }
+  .tambem-em small { color: var(--texto-3); }
   .pg-rapido { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .pg-rapido .pg-rot { font-size: 12px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; }
   .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 999px;
@@ -1167,6 +1170,7 @@
         <div class="painel-filtro">
           <label class="opcao"><input type="checkbox" id="f-sem-alertas" name="sem_alertas"> Esconder imóveis com alerta</label>
           <label class="opcao"><input type="checkbox" id="f-mostrar-encerrados" name="mostrar_leiloes_encerrados"> Mostrar leilões já encerrados</label>
+          <label class="opcao" title="O mesmo imóvel (mesma matrícula e cartório) anunciado em mais de um portal aparece uma vez, com os outros anúncios no cartão."><input type="checkbox" id="f-repetidos" name="mostrar_repetidos"> Mostrar anúncios repetidos em outros portais</label>
           <label class="rotulo-campo" for="f-ordem" style="margin-top:10px">Ordenar por</label>
           <select class="campo" id="f-ordem" name="ordem">
             <option value="preco">Menor preço</option>
@@ -1305,6 +1309,7 @@ function parametros() {
   }
   if ($("f-sem-alertas").checked) p.set("sem_alertas", "1");
   if ($("f-mostrar-encerrados").checked) p.set("mostrar_leiloes_encerrados", "1");
+  if ($("f-repetidos").checked) p.set("mostrar_repetidos", "1");
   for (const c of PG_RAPIDO) if ($(`f-${c}`).checked) p.set(c, "1");
   p.set("ordem", $("f-ordem").value);
   p.set("pagina", String(estado.pagina));
@@ -1328,13 +1333,18 @@ const NOME_CATEGORIA = { casa: "Casa", apartamento: "Apartamento", terreno: "Ter
                          comercial: "Comercial", rural: "Rural", outros: "Outros" };
 
 /* ---------- topo e abas ---------- */
+function unicosTexto(totalAtivo) {
+  const u = estado.opcoes && estado.opcoes.unicos;
+  if (!u || u.unicos === u.anuncios) return `${totalAtivo.toLocaleString("pt-BR")} imóveis ativos`;
+  return `${u.unicos.toLocaleString("pt-BR")} imóveis únicos (${u.anuncios.toLocaleString("pt-BR")} anúncios)`;
+}
 function desenharTopo() {
   const r = estado.resumo, c = r && r.ultima_coleta;
   if (c) {
     const fonte = nomeFonte(c.fonte);
     $("fonte-info").textContent = `${fonte} ${c.recorte}, lista de ${c.data_fonte || "data não informada"}`;
     $("coleta-info").textContent =
-      `${r.total_ativo.toLocaleString("pt-BR")} imóveis ativos · coleta de ${dataBR(c.quando)}: ` +
+      `${unicosTexto(r.total_ativo)} · coleta de ${dataBR(c.quando)}: ` +
       `${c.novos.toLocaleString("pt-BR")} novos, ${c.quedas_preco} quedas de preço, ${c.saidos} saíram da lista`;
   } else {
     $("fonte-info").textContent = "Nenhuma coleta registrada";
@@ -1478,6 +1488,10 @@ function cartao(im, faixas) {
        im.situacao === "saiu_da_lista" ? el("span", { class: "etiqueta-alerta", text: `Saiu da lista da ${nomeFonte(im.fonte)}` }) : null,
        ...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
        im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null].filter(Boolean)) : null,
+    (im.outros_anuncios || []).length ? el("div", { class: "tambem-em" }, el("span", { text: "Também anunciado em " }),
+      ...im.outros_anuncios.flatMap((o, i) => [i ? ", " : null,
+        o.id ? el("a", { href: `#/imovel/${o.id}`, text: nomeFonte(o.fonte), onclick: (ev) => ev.stopPropagation() }) : nomeFonte(o.fonte)]).filter(Boolean),
+      im.repetido_motivo === "endereco" ? el("small", { text: " (mesmo endereço; confirme)" }) : null) : null,
     im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null);
   return card;
 }
@@ -1600,7 +1614,7 @@ function marcarGruposFiltro() {
   marcar("preco", [$("f-preco-min"), $("f-preco-max")].filter((c) => c.value.trim()).length);
   marcar("desconto", $("f-desconto").value.trim() ? 1 : 0);
   marcar("area", $("f-area").value.trim() ? 1 : 0);
-  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0));
+  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0) + ($("f-repetidos").checked ? 1 : 0));
 }
 function desenharFiltrosAtivos() {
   marcarGruposFiltro();
@@ -1622,6 +1636,7 @@ function desenharFiltrosAtivos() {
     }
     if ($("f-sem-alertas").checked) chips.push(chip("sem alertas", () => { $("f-sem-alertas").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
     if ($("f-mostrar-encerrados").checked) chips.push(chip("mostrar encerrados", () => { $("f-mostrar-encerrados").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
+    if ($("f-repetidos").checked) chips.push(chip("com repetidos", () => { $("f-repetidos").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
     for (const c of PG_RAPIDO) if ($(`f-${c}`).checked)
       chips.push(chip(`aceita ${PG_NOME[c]}`, () => { $(`f-${c}`).checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
   }
@@ -3225,7 +3240,7 @@ function rota() {
 window.addEventListener("hashchange", rota);
 
 /* ---------- coletas: backoffice do job diário (status, histórico, disparo manual) ---------- */
-const NOMES_FONTE_JOB = { caixa: "Caixa", megaleiloes: "Mega Leilões", soleon: "Soleon" };
+const NOMES_FONTE_JOB = { caixa: "Caixa", megaleiloes: "Mega Leilões", soleon: "Soleon", zuk: "Portal Zuk" };
 let timerColetas = null;
 function pararPollingColetas() { clearInterval(timerColetas); timerColetas = null; }
 function seloColeta(status) {

@@ -97,6 +97,10 @@ CREATE TABLE IF NOT EXISTS condicoes_pagamento (  -- evidências de condição d
   origem TEXT NOT NULL, referencia TEXT, geral INTEGER NOT NULL DEFAULT 0, quando TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_condicoes_imovel ON condicoes_pagamento (imovel_id);
+CREATE TABLE IF NOT EXISTS grupos_imovel (        -- mesmo imóvel anunciado em portais diferentes (derivado: refeito a cada coleta)
+  imovel_id INTEGER PRIMARY KEY REFERENCES imoveis(id), grupo INTEGER NOT NULL, motivo TEXT NOT NULL, quando TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_grupos_grupo ON grupos_imovel (grupo);
 CREATE TABLE IF NOT EXISTS pagamento_imovel (     -- resumo consolidado por imóvel, para filtro e selos
   imovel_id INTEGER PRIMARY KEY REFERENCES imoveis(id),
   financiamento TEXT NOT NULL, fgts TEXT NOT NULL, parcelamento TEXT NOT NULL, a_vista TEXT NOT NULL,
@@ -135,7 +139,8 @@ COLUNAS_NOVAS = [
 # Tabelas criadas depois da primeira versão (o CREATE está em ESQUEMA).
 TABELAS_NOVAS = ("triagens", "investigacao", "anexos", "simulacoes", "anexo_paginas", "leiloes", "pracas",
                  "documentos_fonte", "pareceres", "regras_edital", "editais_caixa", "tarefas", "execucoes_coleta",
-                 "paginas_caixa", "condicoes_pagamento", "pagamento_imovel")
+                 "paginas_caixa", "condicoes_pagamento", "pagamento_imovel",
+                 "grupos_imovel")
 
 
 def conectar(caminho: str) -> sqlite3.Connection:
@@ -357,7 +362,11 @@ class RepositorioSQLite:
       (SELECT financiamento FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_financiamento,
       (SELECT fgts FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_fgts,
       (SELECT parcelamento FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_parcelamento,
-      (SELECT somente_a_vista FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_somente_a_vista
+      (SELECT somente_a_vista FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_somente_a_vista,
+      (SELECT motivo FROM grupos_imovel g WHERE g.imovel_id = imoveis.id) AS repetido_motivo,
+      (SELECT group_concat(o.fonte || '|' || o.id || '|' || COALESCE(o.link, ''), char(10))
+         FROM grupos_imovel g1 JOIN grupos_imovel g2 ON g2.grupo = g1.grupo AND g2.imovel_id <> g1.imovel_id
+         JOIN imoveis o ON o.id = g2.imovel_id WHERE g1.imovel_id = imoveis.id) AS outros_anuncios
     """
     _ORDENS = {   # nulos sempre no fim; id desempata para a paginação ser estável
         "desconto": "desconto_pct IS NULL, desconto_pct DESC, id",
@@ -373,6 +382,10 @@ class RepositorioSQLite:
         d = dict(r)
         d["alertas"] = [a for a in (d.get("alertas") or "").split(",") if a]
         d["leilao_encerrado"] = bool(d.get("leilao_encerrado"))
+        d["outros_anuncios"] = [dict(zip(("fonte", "id", "link"), (p.split("|", 2) + ["", ""])[:3]))
+                                for p in (d.get("outros_anuncios") or "").split("\n") if p]
+        for o in d["outros_anuncios"]:
+            o["id"] = int(o["id"]) if str(o["id"]).isdigit() else None
         return d
 
     def listar_imoveis(self, f) -> tuple:
@@ -407,6 +420,8 @@ class RepositorioSQLite:
             if marcado:     # só o que a fonte diz expressamente; conflito e não informado ficam de fora
                 where.append(f"EXISTS(SELECT 1 FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id "
                              f"AND pg.{coluna} = 'permitido')")
+        if not f.mostrar_repetidos and not f.busca:   # mesmo imóvel em outro portal: aparece uma vez (o de menor id)
+            where.append("NOT EXISTS(SELECT 1 FROM grupos_imovel g WHERE g.imovel_id = imoveis.id AND g.grupo <> imoveis.id)")
         if not f.mostrar_leiloes_encerrados:
             where.append("""NOT (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
                              AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
@@ -541,6 +556,26 @@ class RepositorioSQLite:
                 "pagina": {"url": pag["url"], "formas": json.loads(pag["formas"] or "[]")} if pag else None,
                 "editais": editais}
 
+    def registros_identidade(self) -> List[dict]:
+        return [dict(r) for r in self.con.execute(
+            "SELECT i.id, i.fonte, i.cidade, i.area_privativa, i.area_total, i.area_terreno, i.chave_endereco, "
+            "COALESCE(l.matricula, '') AS matricula, COALESCE(l.cartorio, '') AS cartorio "
+            "FROM imoveis i LEFT JOIN leiloes l ON l.imovel_id = i.id WHERE i.situacao = 'ativo'")]
+
+    def gravar_grupos(self, grupos: dict, quando: str) -> None:
+        self.con.execute("DELETE FROM grupos_imovel")
+        self.con.executemany("INSERT INTO grupos_imovel (imovel_id, grupo, motivo, quando) VALUES (?,?,?,?)",
+                             [(i, g, m, quando) for i, (g, m) in grupos.items()])
+        self.con.commit()
+
+    def contar_unicos(self) -> dict:
+        ativos = self.con.execute("SELECT COUNT(*) FROM imoveis WHERE situacao='ativo'").fetchone()[0]
+        repetidos = self.con.execute(
+            "SELECT COUNT(*) FROM grupos_imovel g JOIN imoveis i ON i.id = g.imovel_id "
+            "WHERE i.situacao='ativo' AND g.grupo <> g.imovel_id").fetchone()[0]
+        por_motivo = dict(self.con.execute("SELECT motivo, COUNT(DISTINCT grupo) FROM grupos_imovel GROUP BY motivo"))
+        return {"anuncios": ativos, "unicos": ativos - repetidos, "grupos_por_motivo": por_motivo}
+
     def ids_da_fonte(self, fonte: str) -> List[int]:
         return [r[0] for r in self.con.execute("SELECT id FROM imoveis WHERE fonte=?", (fonte,))]
 
@@ -626,7 +661,7 @@ class RepositorioSQLite:
                 f"AND {coluna} <> '' GROUP BY {coluna} ORDER BY {ordem}")]
         return {"fontes": contar("fonte", "2 DESC, 1"), "modalidades": contar("modalidade", "2 DESC, 1"),
                 "categorias": contar("categoria", "2 DESC, 1"), "cidades": contar("cidade", "1"),
-                "pagamento": self.contar_pagamento()}
+                "pagamento": self.contar_pagamento(), "unicos": self.contar_unicos()}
 
     def historico(self, imovel_id: int) -> List[dict]:
         return [dict(r) for r in self.con.execute(

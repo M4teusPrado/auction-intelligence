@@ -17,7 +17,7 @@ Rotas:
   POST /api/anexos/<id>/transcrever            PDF escaneado: a IA transcreve o texto
   POST /api/editais-caixa {url}                 indexa um edital da Caixa e liga aos imóveis dele
   GET  /api/coletas                            status por fonte + histórico de execuções do job
-  POST /api/coletas {"fonte": "caixa|megaleiloes|soleon"}   dispara a coleta dessa fonte em segundo plano
+  POST /api/coletas {"fonte": "caixa|megaleiloes|soleon|zuk"}   dispara a coleta dessa fonte em segundo plano
 """
 import json
 import os
@@ -36,7 +36,7 @@ from .aplicacao.parecer import gerar_parecer
 from .aplicacao.portas import EntradaInvalida, ErroDeAnalise, ErroDeFonte, NaoEncontrado
 
 # escopo que o job diário roda pra cada fonte (coleta_diaria.sh) — os mesmos 3 botões na tela
-ESCOPO_JOB = {"caixa": "SP", "megaleiloes": "SP", "soleon": "todos"}
+ESCOPO_JOB = {"caixa": "SP", "megaleiloes": "SP", "soleon": "todos", "zuk": "SP"}
 
 HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
 # pdf.js 4.10.38 (Apache 2.0), aprovado pelo Mateus em 16/11/2026: leitor de PDF com trecho em destaque
@@ -278,7 +278,7 @@ def _criar_handler(caminho_base: str, porta: int):
                 return self._executar(lambda repo: importar_link(montagem.FONTES, repo, corpo["url"]))
             if url.path == "/api/coletas":
                 if not isinstance(corpo, dict) or set(corpo) != {"fonte"} or corpo["fonte"] not in ESCOPO_JOB:
-                    return self._json(400, {"erro": "envie {\"fonte\": \"caixa|megaleiloes|soleon\"}"})
+                    return self._json(400, {"erro": "envie {\"fonte\": \"" + "|".join(ESCOPO_JOB) + "\"}"})
                 fonte_nome = corpo["fonte"]
                 if not disparar_coleta(caminho_base, fonte_nome):
                     return self._json(409, {"erro": f"a coleta de {fonte_nome} já está rodando"})

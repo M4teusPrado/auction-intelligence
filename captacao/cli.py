@@ -145,6 +145,13 @@ def cmd_novidades(a, repo):
         print(f"  {h['evento']:<14} {h['id_fonte']} ({h['cidade']}){det}")
 
 
+def cmd_unicos(a, repo):
+    """Agrupa anúncios do mesmo imóvel entre portais (matrícula + cartório; endereço como sugestão)."""
+    from .aplicacao import identidade
+    c = identidade.atualizar(repo)
+    print(f"{c['anuncios']} anúncios ativos = {c['unicos']} imóveis únicos. Grupos: {c['grupos_por_motivo']}")
+
+
 def cmd_duplicados(a, repo):
     grupos = repo.possiveis_duplicados()
     for g in grupos:
@@ -192,6 +199,7 @@ def main(argv=None):
     l.add_argument("--limite", type=int, default=30); l.set_defaults(f=cmd_listar)
     n = s.add_parser("novidades"); n.add_argument("--limite", type=int, default=50); n.set_defaults(f=cmd_novidades)
     s.add_parser("duplicados").set_defaults(f=cmd_duplicados)
+    s.add_parser("unicos", help="agrupa o mesmo imóvel anunciado em portais diferentes").set_defaults(f=cmd_unicos)
     e = s.add_parser("exportar"); e.add_argument("destino"); e.set_defaults(f=cmd_exportar)
     t = s.add_parser("tela"); t.add_argument("--porta", type=int, default=8765)
     t.add_argument("--sem-navegador", action="store_true", help="não abre o navegador")

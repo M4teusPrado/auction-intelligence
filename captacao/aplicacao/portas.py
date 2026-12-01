@@ -115,6 +115,7 @@ class FiltroImoveis:
     financiamento: bool = False           # só os que a fonte diz expressamente aceitar financiamento
     fgts: bool = False                    # ... aceitar FGTS
     parcelamento: bool = False            # ... aceitar parcelamento
+    mostrar_repetidos: bool = False       # mesmo imóvel em outro portal: por padrão aparece uma vez
     busca: Optional[str] = None           # trecho de matrícula, nº do imóvel, processo, endereço ou bairro
     ordem: str = "desconto"               # uma de dominio.analise.ORDENACOES
     limite: int = 50

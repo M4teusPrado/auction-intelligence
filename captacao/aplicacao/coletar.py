@@ -2,7 +2,7 @@
 from typing import Optional
 
 from ..dominio import classifica
-from . import pagamento
+from . import identidade, pagamento
 from .portas import EntradaInvalida, ErroDeFonte, FonteDeImoveis, ImportadorDeLink, RepositorioDeImoveis
 
 
@@ -26,6 +26,8 @@ def coletar(fonte: FonteDeImoveis, repo: RepositorioDeImoveis, recorte: str = ""
         repo.ligar_editais_de_leiloeiros()      # imóvel da Caixa leiloado por quem coletamos: o edital vem de lá
     if hasattr(repo, "gravar_condicoes"):       # condições de pagamento do anúncio: regra fixa, sem rede
         r["pagamento_atualizados"] = pagamento.atualizar_varios(repo, repo.ids_da_fonte(fonte.nome), agora)
+    if hasattr(repo, "gravar_grupos"):          # mesmo imóvel em outro portal
+        r["unicos"] = identidade.atualizar(repo, agora)
     r["lista_avisos"] = avisos
     r["recorte"] = c.recorte
     r["completa"] = completa

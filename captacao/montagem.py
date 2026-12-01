@@ -10,6 +10,7 @@ from typing import Dict
 from .adaptadores.fontes.caixa import FonteCaixa
 from .adaptadores.fontes.megaleiloes import FonteMegaLeiloes
 from .adaptadores.fontes.soleon import FonteSoleon
+from .adaptadores.fontes.zuk import FonteZuk
 from .adaptadores.ia.claude import AnalisadorClaude
 from .adaptadores.persistencia.sqlite import RepositorioSQLite
 from .adaptadores.web import ClienteWeb
@@ -30,6 +31,7 @@ FONTES: Dict[str, FonteDeImoveis] = {f.nome: f for f in (
     FonteCaixa(),
     FonteMegaLeiloes(CLIENTE_WEB, relatar=_relatar),
     FonteSoleon(CLIENTE_WEB, relatar=_relatar),
+    FonteZuk(CLIENTE_WEB, relatar=_relatar),
 )}
 
 
