@@ -221,6 +221,13 @@
   .alertas { display: flex; flex-wrap: wrap; gap: 6px; }
   .etiqueta-alerta { background: var(--alerta-fundo); color: var(--alerta); border: 1px solid var(--alerta-borda);
                      border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
+  .etiqueta-ok { background: var(--sucesso-claro); color: var(--sucesso-escuro); border: 1px solid var(--sucesso);
+                 border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
+  .pag-fonte { border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 12px; margin: 10px 0;
+               display: grid; gap: 6px; font-size: 14px; }
+  .pag-fonte .pf-topo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pag-fonte .pf-topo .dica { margin: 0 0 0 auto; }
+  .pag-fonte ul { margin: 0; padding-left: 18px; color: var(--texto-2); font-size: 13px; }
   .nota-triagem { background: var(--borda); border-radius: var(--raio); padding: 6px 10px; font-size: 13.5px; overflow-wrap: anywhere; }
   .nota-triagem b { font-weight: 600; }
   .acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
@@ -877,7 +884,8 @@
                 color: var(--sidebar-texto-2); opacity: .6; margin-bottom: 10px; }
   .nav-app { display: flex; flex-direction: column; gap: 1px; }
   .nav-item { font-size: 13px; padding: 7px 0 7px 11px; border-left: 2px solid transparent; color: var(--sidebar-texto-2);
-              display: flex; align-items: center; gap: 8px; }
+              display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .nav-item:hover { color: var(--sidebar-texto); }
   .nav-item .icone { color: var(--sidebar-texto-2); }
   .nav-item[aria-current="page"] { border-left-color: var(--bronze); color: var(--sidebar-texto); font-weight: 600; }
   .nav-item[aria-current="page"] .icone { color: var(--bronze); }
@@ -901,18 +909,33 @@
   .coleta-info { color: var(--texto-3); font-size: 12.5px; margin-top: 2px; }
 
   /* abas: leitura tipo "painel de indicadores", sem virar célula de tabela (refinamento 24/11 v2) */
+  /* número trocado de serifa pra mono (25/11): é dado tabular (contagem), não prosa — mesma lógica já
+     aplicada aos valores dos cards; a serifa também desenhava o "0" com um traço que lia mal num contador.
+     divisórias mais curtas/flutuantes e mais espaço entre colunas pra tirar o ar de grade de tabela (brief 25/11) */
   .abas { display: flex; gap: 0; border-top: 1px solid var(--borda); border-bottom: none; }
+  /* indicador de aba ativa mais discreto (25/11): 3px de sublinhado + número escurecendo pra --texto
+     (quase preto) formavam destaque forte demais numa navegação, não numa métrica principal */
   .aba {
-    flex: 0 1 auto; text-align: left; padding: 14px 28px 14px 0; margin-right: 28px; position: relative;
+    flex: 0 1 auto; text-align: left; padding: 16px 32px 16px 0; margin-right: 32px; position: relative;
+    border-bottom-width: 1px;
   }
-  .aba + .aba::before { content: ""; position: absolute; left: -28px; top: 14px; bottom: 14px; width: 1px; background: var(--borda); }
+  .aba + .aba::before { content: ""; position: absolute; left: -32px; top: 22px; bottom: 22px; width: 1px; background: var(--borda); }
   .aba:hover .rotulo { color: var(--texto-2); }
-  .aba .rotulo { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); display: flex; align-items: center; gap: 6px; }
+  .aba .rotulo { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-3); display: flex; align-items: center; gap: 6px; }
   .aba .rotulo::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: transparent; flex: none; }
-  .aba .contagem { font-family: var(--serifa); font-size: 28px; font-weight: 500; margin-top: 6px; color: var(--texto-2); }
+  /* rótulo fica onde estava (alinhado à esquerda); só o número centraliza na largura da coluna
+     (mesma coluna do rótulo, que costuma ser a mais larga das duas) — mesmo padrão já usado nos
+     pontos de desconto/área do card (achado 25/11) */
+  /* peso e tamanho reduzidos (25/11): 600/26px liam como destaque forte demais pra um número que só
+     indica quantidade, não um valor financeiro */
+  .aba .contagem {
+    font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 450;
+    letter-spacing: -.01em; margin-top: 7px; color: var(--texto-2); text-align: center;
+  }
   .aba[aria-selected="true"] .rotulo { color: var(--destaque-escuro); }
   .aba[aria-selected="true"] .rotulo::before { background: var(--destaque-escuro); }
-  .aba[aria-selected="true"] .contagem { color: var(--texto); }
+  /* sem cor de destaque no número: a aba ativa já se distingue pelo rótulo + sublinhado (achado 25/11) */
+  .aba[aria-selected="true"] .contagem { color: var(--texto-2); }
 
   /* listagem: superfície plana com hairline, sem card-com-sombra (brief 24/11) */
   .cartao {
@@ -984,6 +1007,37 @@
     .nav-app { flex-direction: row; margin-left: 24px; }
     .sidebar-rodape { display: none; }
   }
+
+  /* tela de coletas: backoffice do job diário — status por fonte + histórico auditável (25/11) */
+  #vista-coletas .topo-editorial { margin-bottom: 8px; }
+  #vista-coletas h1 { font-family: var(--serifa); font-size: 34px; font-weight: 500; letter-spacing: -.015em; margin: 0; }
+  .coletas-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 24px 0 32px; }
+  .coleta-card { background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: var(--raio);
+                padding: 16px 18px; display: grid; gap: 10px; align-content: start; }
+  .coleta-card .ck-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .coleta-card .ck-fonte { font-weight: 650; font-size: 14.5px; }
+  .selo-coleta { display: inline-block; border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+  .selo-coleta.ok { background: var(--sucesso-claro); color: var(--sucesso-escuro); }
+  .selo-coleta.erro { background: var(--erro-fundo); color: var(--erro); }
+  .selo-coleta.rodando { background: var(--alerta-fundo); color: var(--alerta); border: 1px solid var(--alerta-borda); }
+  .selo-coleta.nunca { background: var(--borda); color: var(--texto-3); }
+  .coleta-card .ck-quando { font-size: 12.5px; color: var(--texto-3); }
+  .coleta-card .ck-numeros { display: flex; gap: 18px; }
+  .coleta-card .ck-num { display: flex; flex-direction: column; gap: 2px; }
+  .coleta-card .ck-num b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; color: var(--texto); }
+  .coleta-card .ck-num small { font-size: 10.5px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; }
+  .coleta-card .ck-erro { font-size: 12.5px; color: var(--erro); overflow-wrap: anywhere; }
+  .coletas-historico h2 { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em;
+                          color: var(--texto-3); margin: 0 0 12px; }
+  .coletas-tabela-wrap { overflow-x: auto; border: 1px solid var(--borda); border-radius: var(--raio); }
+  .coletas-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .coletas-tabela th, .coletas-tabela td { padding: 9px 14px; text-align: left; white-space: nowrap; }
+  .coletas-tabela th { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em;
+                       color: var(--texto-3); border-bottom: 1px solid var(--borda-forte); }
+  .coletas-tabela td { border-bottom: 1px solid var(--borda); color: var(--texto-2); }
+  .coletas-tabela tbody tr:last-child td { border-bottom: 0; }
+  .coletas-tabela td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--texto); }
+  .coletas-vazio { padding: 14px; color: var(--texto-3); font-size: 13.5px; }
 </style>
 </head>
 <body>
@@ -993,10 +1047,14 @@
   <div class="marca-app"><span class="marca-letra">A</span><span class="marca-nome">Auction Intelligence</span></div>
   <span class="nav-rotulo">Navegação</span>
   <nav class="nav-app" aria-label="Navegação principal">
-    <span class="nav-item" aria-current="page">
+    <a class="nav-item" href="#/" id="nav-triagem" aria-current="page">
       <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 8v6l-4 2v-8z"/></svg></span>
       Triagem
-    </span>
+    </a>
+    <a class="nav-item" href="#/coletas" id="nav-coletas">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.93-4"/><path d="M4 13a8 8 0 0 0 14.93 4"/><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/></svg></span>
+      Coletas
+    </a>
   </nav>
   <div class="sidebar-rodape">
     <div class="sidebar-status" id="sidebar-atualizado"></div>
@@ -1006,7 +1064,7 @@
 <div class="app-principal">
 <header class="topo">
   <div class="topo-interno">
-    <div class="topo-editorial">
+    <div class="topo-editorial" id="topo-editorial">
       <span class="eyebrow">Intelligence Desk</span>
       <div class="topo-titulo-linha">
         <h1>Fila de oportunidades</h1>
@@ -1035,6 +1093,25 @@
 </header>
 
 <div class="ficha" id="vista-ficha" hidden></div>
+<div class="corpo" id="vista-coletas" hidden>
+  <div class="topo-editorial">
+    <h1>Coletas</h1>
+    <p class="subtitulo-editorial">Dispare, acompanhe e audite as coletas automáticas do sistema.</p>
+  </div>
+  <div class="coletas-cards" id="coletas-cards"></div>
+  <section class="coletas-historico">
+    <h2>Histórico de execuções</h2>
+    <div class="coletas-tabela-wrap">
+      <table class="coletas-tabela" id="coletas-tabela">
+        <thead>
+          <tr><th>Quando</th><th>Fonte</th><th>Escopo</th><th>Origem</th><th>Status</th>
+              <th>Novos</th><th>Alterados</th><th>Saíram</th><th>Avisos</th></tr>
+        </thead>
+        <tbody id="coletas-tabela-corpo"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
 <div class="corpo" id="vista-triagem">
   <div class="veu" id="veu"></div>
   <aside class="filtros" id="filtros" aria-label="Filtros">
@@ -1074,6 +1151,7 @@
         <div class="painel-filtro">
           <label class="opcao"><input type="checkbox" id="f-sem-alertas" name="sem_alertas"> Esconder imóveis com alerta</label>
           <label class="opcao"><input type="checkbox" id="f-mostrar-encerrados" name="mostrar_leiloes_encerrados"> Mostrar leilões já encerrados</label>
+          <label class="opcao" title="A Caixa só informa isso na página de cada imóvel. O sistema lê a página dos imóveis que vocês marcam Para analisar."><input type="checkbox" id="f-financiamento" name="financiamento"> Aceita financiamento Caixa (imóveis já analisados)</label>
           <label class="rotulo-campo" for="f-ordem" style="margin-top:10px">Ordenar por</label>
           <select class="campo" id="f-ordem" name="ordem">
             <option value="preco">Menor preço</option>
@@ -1203,6 +1281,7 @@ function parametros() {
   }
   if ($("f-sem-alertas").checked) p.set("sem_alertas", "1");
   if ($("f-mostrar-encerrados").checked) p.set("mostrar_leiloes_encerrados", "1");
+  if ($("f-financiamento").checked) p.set("financiamento", "1");
   p.set("ordem", $("f-ordem").value);
   p.set("pagina", String(estado.pagina));
   return p;
@@ -1212,6 +1291,7 @@ function contarFiltrosAtivos() {
   n += estado.cidades.length;
   for (const id of ["f-cidade", "f-preco-min", "f-preco-max", "f-desconto", "f-area"]) if ($(id).value.trim()) n++;
   if ($("f-sem-alertas").checked) n++;
+  if ($("f-financiamento").checked) n++;
   return n;
 }
 function montarOpcoes(alvo, nome, itens, marcar, rotulo) {
@@ -1369,9 +1449,12 @@ function cartao(im, faixas) {
     identidade,
     precoBloco,
     acoes(im),
-    (im.alertas.length || im.leilao_encerrado) ? el("div", { class: "alertas", "aria-label": "Alertas" },
-      [...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
-       im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null]) : null,
+    (im.alertas.length || im.leilao_encerrado || im.situacao === "saiu_da_lista" || im.financiamento != null) ? el("div", { class: "alertas", "aria-label": "Alertas" },
+      [im.financiamento === 1 ? el("span", { class: "etiqueta-ok", text: "Aceita financiamento" }) : null,
+       im.financiamento === 0 ? el("span", { class: "etiqueta-alerta", text: "Não aceita financiamento" }) : null,
+       im.situacao === "saiu_da_lista" ? el("span", { class: "etiqueta-alerta", text: `Saiu da lista da ${nomeFonte(im.fonte)}` }) : null,
+       ...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
+       im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null].filter(Boolean)) : null,
     im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null);
   return card;
 }
@@ -1483,7 +1566,7 @@ function marcarGruposFiltro() {
   marcar("preco", [$("f-preco-min"), $("f-preco-max")].filter((c) => c.value.trim()).length);
   marcar("desconto", $("f-desconto").value.trim() ? 1 : 0);
   marcar("area", $("f-area").value.trim() ? 1 : 0);
-  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0));
+  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0) + ($("f-financiamento").checked ? 1 : 0));
 }
 function desenharFiltrosAtivos() {
   marcarGruposFiltro();
@@ -1505,6 +1588,7 @@ function desenharFiltrosAtivos() {
     }
     if ($("f-sem-alertas").checked) chips.push(chip("sem alertas", () => { $("f-sem-alertas").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
     if ($("f-mostrar-encerrados").checked) chips.push(chip("mostrar encerrados", () => { $("f-mostrar-encerrados").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
+    if ($("f-financiamento").checked) chips.push(chip("aceita financiamento", () => { $("f-financiamento").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
   }
   alvo.replaceChildren(...chips);
   alvo.hidden = !chips.length;
@@ -1799,6 +1883,9 @@ function painelImovel(d) {
       fato("Área privativa", m2(im.area_privativa) || "-"),
       fato("Área do terreno", m2(im.area_terreno) || "-")),
     im.leilao ? blocoLeilao(im) : null,
+    im.situacao === "saiu_da_lista" ? el("div", { class: "alertas-ficha" }, el("b", { text: `Saiu da lista da ${nomeFonte(im.fonte)}: ` }),
+      `não aparece na lista desde ${dataBR(im.ultima_vez)}. Pode estar em disputa ou com proposta em análise; confira a situação abaixo ou na página da fonte.`) : null,
+    blocoPaginaFonte(d),
     im.alertas.length ? el("div", { class: "alertas-ficha" }, el("b", { text: "Atenção aos dados: " }), im.alertas.map((a) => ALERTAS[a] || a).join("; ")) : null,
     im.leilao_encerrado ? el("div", { class: "alertas-ficha" }, el("b", { text: "Leilão já ocorreu: " }),
       "a praça mais recente já passou. Confira no edital ou com o leiloeiro se foi remarcado antes de seguir a análise.") : null,
@@ -1806,6 +1893,30 @@ function painelImovel(d) {
     el("details", { class: "dobra" }, el("summary", { text: `Todos os dados da ${nomeFonte(im.fonte)}` }),
       el("dl", { class: "dados num" }, linhas.flatMap(([a, b]) => [el("dt", { text: a }), el("dd", { text: b })]))),
     proximo("investigar", "Próximo: investigar →"));
+}
+/* página do imóvel na Caixa: formas de pagamento e situação, lidas sob demanda (1x por dia) */
+function blocoPaginaFonte(d) {
+  const im = d.imovel, p = d.pagina_fonte;
+  if (im.fonte !== "caixa") return null;
+  const msg = el("span", { class: "dica" });
+  const b = el("button", { type: "button", class: "btn btn-texto", text: p ? "Atualizar" : "Ler agora", onclick: async () => {
+    b.disabled = true; msg.textContent = "Lendo a página da Caixa…";
+    try { await api(`/api/imoveis/${im.id}/pagina-fonte`, POST_JSON({})); await abrirFicha(im.id); }
+    catch (e) { msg.textContent = e.message; b.disabled = false; }
+  } });
+  const sim = (v, rot) => v == null ? null : el("span", { class: v ? "etiqueta-ok" : "etiqueta-alerta", text: `${v ? "Aceita" : "Não aceita"} ${rot}` });
+  if (!p) return el("div", { class: "pag-fonte" }, el("div", { class: "pf-topo" },
+    el("b", { text: "Formas de pagamento" }),
+    el("span", { class: "dica", text: d.buscando_documentos ? "lendo a página da Caixa…" : "ainda não lidas da página da Caixa" }), b), msg);
+  return el("div", { class: "pag-fonte" },
+    el("div", { class: "pf-topo" }, el("b", { text: "Na página da Caixa" }),
+      p.situacao_site ? el("span", { class: "etiqueta-alerta", text: p.situacao_site }) : null,
+      sim(p.financiamento, "financiamento"), sim(p.fgts, "FGTS"),
+      el("span", { class: "dica", text: `${p.erro ? "falhou" : "lida"} em ${dataBR(p.quando)}` }), b),
+    p.erro ? el("p", { class: "dica erro", text: `Não foi possível ler: ${p.erro}` }) : null,
+    (p.formas.length || p.despesas.length) ? el("details", {}, el("summary", { text: "O que a página diz" }),
+      el("ul", {}, [...p.formas, ...p.despesas].map((t) => el("li", { text: t })))) : null,
+    msg);
 }
 function blocoLeilao(im) {
   const L = im.leilao, agora = new Date().toISOString().slice(0, 16);
@@ -1922,7 +2033,7 @@ function nomeDoc(d, a) {
 function painelInvestigar(d) {
   if (!leitor.atual || leitor.atual.imovelId !== d.imovel.id) leitor.aberto = false;   // outro imóvel: documento começa fechado
   const esq = el("div", { class: "inv-esq" },
-    faixaDocumentos(d), resumoInvestigacao(d), listaChecklist(d), cartaoTarefas(d), cartaoParecer(d),
+    faixaDocumentos(d), blocoPaginaFonte(d), resumoInvestigacao(d), listaChecklist(d), cartaoTarefas(d), cartaoParecer(d),
     el("details", { class: "inv-cartao inv-outros" }, el("summary", { text: "Outros arquivos (laudo, fotos…)" }), blocoAnexos(d, null)),
     proximo("simular", "Próximo: simular →"));
   setTimeout(() => {
@@ -3007,16 +3118,29 @@ function atualizarDecidir() {
     } })));
 }
 
-/* ---------- rotas: #/imovel/<id> abre a ficha ---------- */
+/* ---------- rotas: #/imovel/<id> abre a ficha; #/coletas abre o backoffice de coletas ---------- */
 let rolagemTriagem = 0, triagemSuja = false;
+function marcarNavAtiva(id) {
+  for (const a of document.querySelectorAll(".nav-item")) {
+    if (a.id === id) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}
 function rota() {
   document.body.classList.remove("doc-tela-cheia");
   const m = /^#\/imovel\/(\d+)$/.exec(location.hash);
   const naFicha = !!m;
+  const emColetas = location.hash === "#/coletas";
+  marcarNavAtiva(emColetas ? "nav-coletas" : "nav-triagem");
+  pararPollingColetas();
   if (naFicha && $("vista-ficha").hidden) rolagemTriagem = window.scrollY;
-  $("vista-triagem").hidden = naFicha; $("abas").hidden = naFicha; $("vista-ficha").hidden = !naFicha;
+  $("topo-editorial").hidden = emColetas;
+  $("vista-coletas").hidden = !emColetas;
+  $("vista-triagem").hidden = naFicha || emColetas; $("abas").hidden = naFicha || emColetas;
+  $("vista-ficha").hidden = !naFicha;
   $("espaco-ficha").hidden = !naFicha;
-  if (naFicha) { abrirFicha(Number(m[1])); window.scrollTo({ top: 0 }); }
+  if (emColetas) { document.title = "Auction Intelligence · Coletas"; carregarColetas(); }
+  else if (naFicha) { abrirFicha(Number(m[1])); window.scrollTo({ top: 0 }); }
   else {
     document.title = "Auction Intelligence · Triagem";
     if (triagemSuja) { triagemSuja = false; carregarResumo().catch(() => {}); carregarLista().then(() => window.scrollTo({ top: rolagemTriagem })); }
@@ -3024,6 +3148,77 @@ function rota() {
   }
 }
 window.addEventListener("hashchange", rota);
+
+/* ---------- coletas: backoffice do job diário (status, histórico, disparo manual) ---------- */
+const NOMES_FONTE_JOB = { caixa: "Caixa", megaleiloes: "Mega Leilões", soleon: "Soleon" };
+let timerColetas = null;
+function pararPollingColetas() { clearInterval(timerColetas); timerColetas = null; }
+function seloColeta(status) {
+  const texto = { ok: "OK", erro: "Erro", rodando: "Rodando…" }[status] || "Nunca rodou";
+  return el("span", { class: `selo-coleta ${status || "nunca"}`, text: texto });
+}
+function cardColeta(fonteNome, escopoPadrao, status, rodando) {
+  const escopoTxt = escopoPadrao === "todos" ? "todos os sites" : escopoPadrao;
+  const st = rodando ? "rodando" : status?.status;
+  return el("div", { class: "coleta-card" },
+    el("div", { class: "ck-topo" },
+      el("span", { class: "ck-fonte", text: `${NOMES_FONTE_JOB[fonteNome]} · ${escopoTxt}` }),
+      seloColeta(st)),
+    status ? el("div", { class: "ck-quando", text: `última execução: ${dataHoraBR(status.concluida_em || status.iniciada_em)} (${status.origem === "manual" ? "manual" : "automática"})` }) : null,
+    status ? el("div", { class: "ck-numeros" },
+      el("div", { class: "ck-num" }, el("b", { class: "num", text: status.novos ?? "—" }), el("small", { text: "novos" })),
+      el("div", { class: "ck-num" }, el("b", { class: "num", text: status.alterados ?? "—" }), el("small", { text: "alterados" })),
+      el("div", { class: "ck-num" }, el("b", { class: "num", text: status.saidos ?? "—" }), el("small", { text: "saíram" })),
+      el("div", { class: "ck-num" }, el("b", { class: "num", text: status.avisos ?? "—" }), el("small", { text: "avisos" }))) : null,
+    status?.erro ? el("div", { class: "ck-erro", text: status.erro }) : null,
+    el("button", { type: "button", class: "btn btn-primario", disabled: rodando,
+        onclick: (ev) => dispararColeta(fonteNome, ev.currentTarget) }, rodando ? "Rodando…" : "Rodar agora"));
+}
+function linhaHistorico(h) {
+  return el("tr", {},
+    el("td", { class: "num", text: dataHoraBR(h.iniciada_em) }),
+    el("td", { text: NOMES_FONTE_JOB[h.fonte] || h.fonte }),
+    el("td", { text: h.escopo === "todos" ? "todos os sites" : h.escopo }),
+    el("td", { text: h.origem === "manual" ? "Manual (tela)" : "Automática (cron/terminal)" }),
+    el("td", {}, seloColeta(h.status)),
+    el("td", { class: "num", text: h.novos ?? "—" }),
+    el("td", { class: "num", text: h.alterados ?? "—" }),
+    el("td", { class: "num", text: h.saidos ?? "—" }),
+    el("td", { class: "num", text: h.avisos ?? "—" }));
+}
+function renderColetas(d) {
+  const cards = Object.keys(NOMES_FONTE_JOB).map((f) => cardColeta(f, d.escopo_job[f], d.status[f], d.rodando.includes(f)));
+  $("coletas-cards").replaceChildren(...cards);
+  const corpo = $("coletas-tabela-corpo");
+  if (!d.historico.length) {
+    corpo.replaceChildren(el("tr", {}, el("td", { class: "coletas-vazio", colspan: "9", text: "Nenhuma execução registrada ainda." })));
+  } else {
+    corpo.replaceChildren(...d.historico.map(linhaHistorico));
+  }
+}
+async function carregarColetas() {
+  let d;
+  try { d = await api("/api/coletas"); } catch (e) { return mostrarErro(e.message); }
+  renderColetas(d);
+  if (d.rodando.length && !timerColetas) {
+    timerColetas = setInterval(async () => {
+      if (location.hash !== "#/coletas") return pararPollingColetas();
+      try {
+        const novo = await api("/api/coletas");
+        renderColetas(novo);
+        if (!novo.rodando.length) pararPollingColetas();
+      } catch (e) { /* próxima tentativa resolve */ }
+    }, 3000);
+  }
+}
+async function dispararColeta(fonteNome, botao) {
+  botao.disabled = true; botao.textContent = "Rodando…";
+  try {
+    await api("/api/coletas", POST_JSON({ fonte: fonteNome }));
+    mostrarAviso(`Coleta de ${NOMES_FONTE_JOB[fonteNome]} disparada — acompanhe abaixo.`);
+    await carregarColetas();
+  } catch (e) { mostrarErro(e.message); await carregarColetas(); }
+}
 /* ---------- passo a passo guiado ("Como funciona") ---------- */
 // Destaca partes reais da tela em sequência. Não clica em nada e não altera dados.
 const tour = { i: 0, ativo: false, idFicha: null, gatilho: null };

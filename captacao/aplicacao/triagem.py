@@ -16,7 +16,7 @@ from .portas import EntradaInvalida, FiltroImoveis, NaoEncontrado, RepositorioDe
 POR_PAGINA = 50
 CATEGORIAS_VALIDAS = sorted(set(CATEGORIAS.values()) | {"outros"})
 PARAMS_LISTA = {"estagio", "fonte", "modalidade", "categoria", "cidade", "preco_min", "preco_max",
-                "desconto_min", "area_terreno_min", "sem_alertas", "mostrar_leiloes_encerrados", "busca",
+                "desconto_min", "area_terreno_min", "sem_alertas", "mostrar_leiloes_encerrados", "financiamento", "busca",
                 "ordem", "pagina"}
 MULTIPLOS = {"fonte", "modalidade", "categoria", "cidade"}
 NOTA_MAX = 1000
@@ -88,6 +88,7 @@ def filtro_da_tela(params: Dict[str, List[str]]) -> FiltroImoveis:
     f.desconto_min, f.area_terreno_min = _numero(params, "desconto_min"), _numero(params, "area_terreno_min")
     f.sem_alertas = _booleano(params, "sem_alertas")
     f.mostrar_leiloes_encerrados = _booleano(params, "mostrar_leiloes_encerrados")
+    f.financiamento = _booleano(params, "financiamento")
     busca = _um(params, "busca")
     f.busca = _texto(busca, "busca", 80) if busca else None
     f.ordem = _um(params, "ordem") or "desconto"

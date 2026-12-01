@@ -164,6 +164,12 @@ class FonteCaixa:
         return [{"tipo": "matricula", "rotulo": "Matrícula (Caixa)",
                  "url": f"https://venda-imoveis.caixa.gov.br/editais/matricula/{uf}/{numero}.pdf"}]
 
+    def url_pagina(self, imovel: dict) -> Optional[str]:
+        return url_detalhe(imovel)
+
+    def interpretar_pagina(self, dados: bytes) -> dict:
+        return interpretar_detalhe(dados.decode("utf-8", errors="replace"))
+
     def descrever_modalidade(self, modalidade: str) -> Optional[str]:
         """Hipótese a partir da modalidade da lista. Precisa ser confirmada no edital."""
         m = (modalidade or "").lower()
@@ -175,3 +181,64 @@ class FonteCaixa:
         if "venda direta" in m or "venda online" in m:
             return "Venda direta da Caixa: compra sem disputa de leilão. Confirme as condições na página do imóvel."
         return None
+
+
+# ---- Página do imóvel (detalhe-imovel.asp) ----
+# Lida um imóvel por vez, só para imóveis que a pessoa escolheu ("Para analisar"); liberado pelo
+# Mateus em 30/11/2026. É a única fonte das formas de pagamento (financiamento, FGTS) e da situação
+# atual: a lista CSV não traz financiamento e tira da lista o imóvel que está "em disputa".
+URL_DETALHE = "https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel={numero}"
+
+
+def url_detalhe(imovel: dict) -> Optional[str]:
+    numero = re.sub(r"\D", "", imovel.get("id_fonte") or "")
+    return URL_DETALHE.format(numero=numero) if numero else None
+
+
+def _texto_html(trecho: str) -> str:
+    import html as _html
+    trecho = re.sub(r"(?is)<script.*?</script>|<style.*?</style>", " ", trecho)
+    trecho = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</div>|</h\d>", "\n", trecho)
+    trecho = _html.unescape(re.sub(r"<[^>]+>", " ", trecho)).replace("\xa0", " ")
+    return "\n".join(re.sub(r"\s+", " ", l).strip() for l in trecho.splitlines() if l.strip())
+
+
+def interpretar_detalhe(pagina: str) -> dict:
+    """Formas de pagamento, regras de despesas e situação da página do imóvel. Só o que está escrito:
+    financiamento/fgts: True/False pelo que a lista de formas aceitas diz; None sem essa lista."""
+    texto = _texto_html(pagina)
+    m = re.search(r"(?is)<p[^>]*>(?:(?!</p>).)*FORMAS DE PAGAMENTO.*?</p>", pagina)
+    if m:                       # só o parágrafo das formas de pagamento e despesas
+        texto = _texto_html(m.group(0))
+    elif "Valor de avalia" not in texto:
+        raise FormatoInesperado("A página do imóvel na Caixa veio sem os dados esperados "
+                                "(imóvel retirado do site ou página mudou).")
+    linhas = texto.splitlines()
+    def bloco(titulo, fim):
+        dentro, saida = False, []
+        for l in linhas:
+            if titulo in l.upper():
+                dentro = True
+                continue
+            if dentro and any(f in l.upper() for f in fim):
+                break
+            if dentro:
+                saida.append(l)
+        return saida
+    formas = bloco("FORMAS DE PAGAMENTO", ("REGRAS PARA PAGAMENTO", "CORRETORES"))
+    despesas = bloco("REGRAS PARA PAGAMENTO DAS DESPESAS", ("CORRETORES", "REGRAS DA VENDA", "FAZER UMA PROPOSTA",
+                                                           "BAIXAR EDITAL", "LANCE", "GALERIA"))
+
+    def permite(palavra):
+        for f in formas:
+            fl = chave(f)
+            if palavra in fl:
+                return not re.search(r"\bnao (permite|aceita)\b", fl)
+        return False if formas else None     # a página lista as formas ACEITAS: ausente = não aceita
+    financiamento = permite("financiamento")
+    situacao = ""
+    m = re.search(r"(?is)<span[^>]*id=['\"]disputa['\"][^>]*>(.*?)</span>", pagina)
+    if m:
+        situacao = _texto_html(m.group(1))
+    return {"situacao_site": situacao, "financiamento": financiamento, "fgts": permite("fgts"),
+            "formas": formas, "despesas": despesas}

@@ -73,6 +73,18 @@ class RepositorioDeImoveis(Protocol):
     def gravar_avulso(self, imovel: ImovelCaptado, origem: str, agora: Optional[str] = None) -> int:
         """Grava um imóvel importado por link (sem marcar outros como saídos). Devolve o id."""
 
+    def iniciar_execucao_coleta(self, fonte: str, escopo: str, origem: str, agora: Optional[str] = None) -> int:
+        """Audita o início de uma execução do job de coleta (1 chamada = Caixa SP, MegaLeilões SP ou
+        Soleon todos). Devolve o id pra fechar depois com concluir_execucao_coleta ou falhar_execucao_coleta."""
+
+    def concluir_execucao_coleta(self, id_: int, *, total: int, novos: int, alterados: int, saidos: int,
+                                 avisos: int, erro: Optional[str] = None, agora: Optional[str] = None) -> None:
+        """Fecha a execução como bem-sucedida. `erro` aqui é só aviso de falha parcial (ex.: 2 de 35
+        recortes falharam), não impede o status 'ok'."""
+
+    def falhar_execucao_coleta(self, id_: int, erro: str, agora: Optional[str] = None) -> None:
+        """Fecha a execução como falha total (nenhum recorte deu certo)."""
+
 
 # ---------------------------------------------------------------------- análise
 
@@ -100,6 +112,7 @@ class FiltroImoveis:
     area_terreno_min: Optional[float] = None
     sem_alertas: bool = False
     mostrar_leiloes_encerrados: bool = False
+    financiamento: bool = False           # só os que a página da Caixa diz aceitar financiamento
     busca: Optional[str] = None           # trecho de matrícula, nº do imóvel, processo, endereço ou bairro
     ordem: str = "desconto"               # uma de dominio.analise.ORDENACOES
     limite: int = 50

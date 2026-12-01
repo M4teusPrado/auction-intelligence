@@ -87,9 +87,21 @@ CREATE TABLE IF NOT EXISTS tarefas (             -- o que falta apurar: pergunta
   id INTEGER PRIMARY KEY, imovel_id INTEGER NOT NULL REFERENCES imoveis(id), chave TEXT NOT NULL, texto TEXT NOT NULL,
   origem TEXT NOT NULL, feita INTEGER NOT NULL DEFAULT 0, quando TEXT NOT NULL, UNIQUE (imovel_id, chave)
 );
+CREATE TABLE IF NOT EXISTS paginas_caixa (        -- página do imóvel na Caixa, lida sob demanda (formas de pagamento)
+  imovel_id INTEGER PRIMARY KEY REFERENCES imoveis(id), url TEXT NOT NULL, quando TEXT NOT NULL,
+  situacao_site TEXT, financiamento INTEGER, fgts INTEGER, formas TEXT, despesas TEXT, erro TEXT
+);
 CREATE TABLE IF NOT EXISTS coletas (
   id INTEGER PRIMARY KEY, fonte TEXT, recorte TEXT, origem TEXT, quando TEXT,
   total INTEGER, novos INTEGER, alterados INTEGER, saidos INTEGER, avisos INTEGER
+);
+CREATE TABLE IF NOT EXISTS execucoes_coleta (   -- auditoria do job (1 linha = 1 chamada do script/tela,
+  id INTEGER PRIMARY KEY,                       -- não 1 por recorte como em "coletas")
+  fonte TEXT NOT NULL, escopo TEXT NOT NULL, origem TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'rodando',       -- rodando | ok | erro
+  iniciada_em TEXT NOT NULL, concluida_em TEXT,
+  total INTEGER, novos INTEGER, alterados INTEGER, saidos INTEGER, avisos INTEGER,
+  erro TEXT
 );
 """
 CAMPOS = ("uf", "cidade", "bairro", "endereco", "preco", "valor_avaliacao", "desconto_pct",
@@ -111,7 +123,8 @@ COLUNAS_NOVAS = [
 
 # Tabelas criadas depois da primeira versão (o CREATE está em ESQUEMA).
 TABELAS_NOVAS = ("triagens", "investigacao", "anexos", "simulacoes", "anexo_paginas", "leiloes", "pracas",
-                 "documentos_fonte", "pareceres", "regras_edital", "editais_caixa", "tarefas")
+                 "documentos_fonte", "pareceres", "regras_edital", "editais_caixa", "tarefas", "execucoes_coleta",
+                 "paginas_caixa")
 
 
 def conectar(caminho: str) -> sqlite3.Connection:
@@ -274,6 +287,42 @@ class RepositorioSQLite:
         return self.con.execute("SELECT id FROM imoveis WHERE fonte=? AND id_fonte=?",
                                 (imovel.fonte, imovel.id_fonte)).fetchone()[0]
 
+    # ------------------------------------------------------------- auditoria do job de coleta
+    def iniciar_execucao_coleta(self, fonte: str, escopo: str, origem: str, agora: Optional[str] = None) -> int:
+        agora = agora or datetime.now().isoformat(timespec="seconds")
+        cur = self.con.execute(
+            "INSERT INTO execucoes_coleta (fonte, escopo, origem, status, iniciada_em) VALUES (?,?,?,'rodando',?)",
+            (fonte, escopo, origem, agora))
+        self.con.commit()
+        return cur.lastrowid
+
+    def concluir_execucao_coleta(self, id_: int, *, total: int, novos: int, alterados: int, saidos: int,
+                                 avisos: int, erro: Optional[str] = None, agora: Optional[str] = None) -> None:
+        agora = agora or datetime.now().isoformat(timespec="seconds")
+        self.con.execute(
+            "UPDATE execucoes_coleta SET status='ok', concluida_em=?, total=?, novos=?, alterados=?, "
+            "saidos=?, avisos=?, erro=? WHERE id=?",
+            (agora, total, novos, alterados, saidos, avisos, erro, id_))
+        self.con.commit()
+
+    def falhar_execucao_coleta(self, id_: int, erro: str, agora: Optional[str] = None) -> None:
+        agora = agora or datetime.now().isoformat(timespec="seconds")
+        self.con.execute(
+            "UPDATE execucoes_coleta SET status='erro', concluida_em=?, erro=? WHERE id=?",
+            (agora, erro, id_))
+        self.con.commit()
+
+    def historico_execucoes(self, limite: int = 100) -> List[dict]:
+        return [dict(r) for r in self.con.execute(
+            "SELECT * FROM execucoes_coleta ORDER BY id DESC LIMIT ?", (limite,))]
+
+    def status_execucoes(self) -> dict:
+        """Última execução de cada fonte, pros cards de status (nunca rodou = fonte ausente)."""
+        linhas = self.con.execute(
+            "SELECT * FROM execucoes_coleta WHERE id IN "
+            "(SELECT MAX(id) FROM execucoes_coleta GROUP BY fonte)").fetchall()
+        return {r["fonte"]: dict(r) for r in linhas}
+
     def possiveis_duplicados(self) -> List[list]:
         return _possiveis_duplicados(self.con)
 
@@ -293,7 +342,8 @@ class RepositorioSQLite:
       (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
        AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
                       AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')))
-        AS leilao_encerrado
+        AS leilao_encerrado,
+      (SELECT financiamento FROM paginas_caixa pc WHERE pc.imovel_id = imoveis.id AND pc.erro IS NULL) AS financiamento
     """
     _ORDENS = {   # nulos sempre no fim; id desempata para a paginação ser estável
         "desconto": "desconto_pct IS NULL, desconto_pct DESC, id",
@@ -312,9 +362,10 @@ class RepositorioSQLite:
         return d
 
     def listar_imoveis(self, f) -> tuple:
-        """(total, página de imóveis) para um FiltroImoveis. Só imóveis ativos."""
+        """(total, página de imóveis) para um FiltroImoveis. Só imóveis ativos, exceto na busca por
+        número/endereço: aí também os que saíram da lista da fonte (a tela mostra o aviso)."""
         self.con.create_function("chave", 1, chave, deterministic=True)
-        where, args = ["situacao = 'ativo'"], []
+        where, args = ([] if f.busca else ["situacao = 'ativo'"]), []
         def em(coluna, valores):
             where.append(f"{coluna} IN ({','.join('?' * len(valores))})"); args.extend(valores)
         if f.estagio:
@@ -338,6 +389,9 @@ class RepositorioSQLite:
                 where.append(expr); args.append(valor)
         if f.sem_alertas:
             where.append("COALESCE(alertas, '') = ''")
+        if f.financiamento:
+            where.append("EXISTS(SELECT 1 FROM paginas_caixa pc WHERE pc.imovel_id = imoveis.id "
+                         "AND pc.erro IS NULL AND pc.financiamento = 1)")
         if not f.mostrar_leiloes_encerrados:
             where.append("""NOT (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
                              AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
@@ -357,7 +411,7 @@ class RepositorioSQLite:
                 args_busca.extend([f"%{digitos}%"] * 3)
             if partes:
                 where.append("(" + " OR ".join(partes) + ")"); args.extend(args_busca)
-        cond = " AND ".join(where)
+        cond = " AND ".join(where) or "1"
         total = self.con.execute(f"SELECT COUNT(*) FROM imoveis WHERE {cond}", args).fetchone()[0]
         linhas = self.con.execute(
             f"SELECT {self._COLUNAS_IMOVEL} FROM imoveis WHERE {cond} ORDER BY {self._ORDENS[f.ordem]} "
@@ -401,6 +455,35 @@ class RepositorioSQLite:
         self.con.execute("INSERT INTO tarefas (imovel_id, chave, texto, origem, feita, quando) VALUES (?,?,?,?,?,?) "
                          "ON CONFLICT (imovel_id, chave) DO UPDATE SET feita=excluded.feita, quando=excluded.quando",
                          (imovel_id, chave, texto, origem, int(feita), quando))
+        self.con.commit()
+
+    def pagina_caixa(self, imovel_id: int) -> Optional[dict]:
+        r = self.con.execute("SELECT * FROM paginas_caixa WHERE imovel_id=?", (imovel_id,)).fetchone()
+        if not r:
+            return None
+        d = dict(r)
+        for k in ("formas", "despesas"):
+            d[k] = json.loads(d[k] or "[]")
+        for k in ("financiamento", "fgts"):
+            d[k] = None if d[k] is None else bool(d[k])
+        return d
+
+    def gravar_pagina_caixa(self, imovel_id: int, url: str, quando: str, dados: Optional[dict] = None,
+                            erro: Optional[str] = None) -> None:
+        """Guarda a última leitura. Erro não apaga a leitura boa anterior."""
+        if erro:
+            self.con.execute("INSERT INTO paginas_caixa (imovel_id, url, quando, erro) VALUES (?,?,?,?) "
+                             "ON CONFLICT (imovel_id) DO UPDATE SET erro=excluded.erro, quando=excluded.quando "
+                             "WHERE paginas_caixa.financiamento IS NULL AND paginas_caixa.fgts IS NULL",
+                             (imovel_id, url, quando, erro))
+        else:
+            b = lambda v: None if v is None else int(v)
+            self.con.execute(
+                "INSERT OR REPLACE INTO paginas_caixa (imovel_id, url, quando, situacao_site, financiamento, fgts, "
+                "formas, despesas, erro) VALUES (?,?,?,?,?,?,?,?,NULL)",
+                (imovel_id, url, quando, dados.get("situacao_site") or "", b(dados.get("financiamento")),
+                 b(dados.get("fgts")), json.dumps(dados.get("formas") or [], ensure_ascii=False),
+                 json.dumps(dados.get("despesas") or [], ensure_ascii=False)))
         self.con.commit()
 
     def edital_caixa(self, codigo: str) -> Optional[dict]:

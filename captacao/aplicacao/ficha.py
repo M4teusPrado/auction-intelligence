@@ -88,6 +88,7 @@ def ficha(repo: RepositorioDeAnalise, imovel_id: int, pasta: str = None, fontes:
             "parecer": repo.ultimo_parecer(imovel_id),
             "tarefas": tarefas(repo, imovel_id),
             "regras_edital": _regras_dos_editais(repo, imovel_id),
+            "pagina_fonte": repo.pagina_caixa(imovel_id) if im.get("fonte") == "caixa" else None,
             "ia": {"disponivel": analisador is not None and analisador.disponivel() is None,
                    "motivo": "a análise com IA não está configurada" if analisador is None else analisador.disponivel(),
                    "modelo": getattr(analisador, "modelo", None)}}
@@ -370,6 +371,39 @@ def transcrever_pendentes(repo, pasta: str, transcritor, imovel_id: int) -> dict
 
 
 TAREFA_MAX = 300
+
+
+PAGINA_VALIDADE_H = 24
+
+
+def pagina_desatualizada(repo, imovel_id: int, agora: str = None, validade_h: float = PAGINA_VALIDADE_H) -> bool:
+    atual = repo.pagina_caixa(imovel_id)
+    if not atual:
+        return True
+    idade = datetime.fromisoformat(_agora(agora)) - datetime.fromisoformat(atual["quando"])
+    return idade.total_seconds() > validade_h * 3600
+
+
+def consultar_pagina_fonte(repo, baixador: BaixadorWeb, imovel_id: int, fontes: dict = None,
+                           agora: str = None, forcar: bool = False) -> dict:
+    """Lê a página do imóvel na fonte (hoje só a Caixa): formas de pagamento e situação atual.
+    Um imóvel por vez e no máximo 1 vez por dia; usado só para imóvel escolhido pela pessoa."""
+    im = _buscar_imovel(repo, imovel_id)
+    fonte = (fontes or {}).get(im.get("fonte"))
+    if fonte is None or not hasattr(fonte, "interpretar_pagina"):
+        return {"consultada": False, "motivo": "a fonte não tem página de imóvel lida pelo sistema"}
+    if not forcar and not pagina_desatualizada(repo, imovel_id, agora):
+        return {"consultada": False, "motivo": "lida há menos de 24h", "pagina": repo.pagina_caixa(imovel_id)}
+    url = fonte.url_pagina(im)
+    if not url:
+        return {"consultada": False, "motivo": "imóvel sem número na fonte"}
+    try:
+        dados = fonte.interpretar_pagina(baixador.baixar(url, usar_cache=False, sob_demanda=True))
+    except ErroDeFonte as e:
+        repo.gravar_pagina_caixa(imovel_id, url, _agora(agora), erro=str(e))
+        return {"consultada": True, "erro": str(e), "pagina": repo.pagina_caixa(imovel_id)}
+    repo.gravar_pagina_caixa(imovel_id, url, _agora(agora), dados)
+    return {"consultada": True, "pagina": repo.pagina_caixa(imovel_id)}
 
 
 def _chave_pergunta(texto: str) -> str:

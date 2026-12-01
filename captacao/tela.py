@@ -7,6 +7,7 @@ Rotas:
   POST /api/imoveis/<id>/triagem               {"para": "...", "nota": "..."} ou {"desfazer": true}
   POST /api/imoveis/<id>/investigacao          {"item": "...", "status": "...", "nota": "..."}
   POST /api/imoveis/<id>/simulacao             {"premissas": {...}}  (salva)
+  POST /api/imoveis/<id>/pagina-fonte          relê a página do imóvel na Caixa (formas de pagamento)
   POST /api/simular                            {"premissas": {...}}  (só calcula)
   POST /api/imoveis/<id>/anexos?tipo=matricula corpo = o arquivo (PDF, PNG ou JPG)
   GET  /anexos/<id>                            abre um anexo
@@ -15,6 +16,8 @@ Rotas:
   POST /api/imoveis/<id>/parecer               gera o parecer preliminar com IA (só sugere)
   POST /api/anexos/<id>/transcrever            PDF escaneado: a IA transcreve o texto
   POST /api/editais-caixa {url}                 indexa um edital da Caixa e liga aos imóveis dele
+  GET  /api/coletas                            status por fonte + histórico de execuções do job
+  POST /api/coletas {"fonte": "caixa|megaleiloes|soleon"}   dispara a coleta dessa fonte em segundo plano
 """
 import json
 import os
@@ -28,14 +31,18 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import montagem
 from .aplicacao import ficha, triagem
 from .aplicacao.coletar import importar_link
+from .aplicacao.execucoes import executar as executar_coleta
 from .aplicacao.parecer import gerar_parecer
 from .aplicacao.portas import EntradaInvalida, ErroDeAnalise, ErroDeFonte, NaoEncontrado
+
+# escopo que o job diário roda pra cada fonte (coleta_diaria.sh) — os mesmos 3 botões na tela
+ESCOPO_JOB = {"caixa": "SP", "megaleiloes": "SP", "soleon": "todos"}
 
 HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
 # pdf.js 4.10.38 (Apache 2.0), aprovado pelo Mateus em 16/11/2026: leitor de PDF com trecho em destaque
 VENDOR = {"/vendor/pdfjs/pdf.min.mjs", "/vendor/pdfjs/pdf.worker.min.mjs"}
 CORPO_MAX = 16 * 1024
-ROTA_IMOVEL = re.compile(r"^/api/imoveis/(\d{1,12})(?:/(triagem|investigacao|simulacao|anexos|documentos-fonte|parecer|tarefas))?$")
+ROTA_IMOVEL = re.compile(r"^/api/imoveis/(\d{1,12})(?:/(triagem|investigacao|simulacao|anexos|documentos-fonte|pagina-fonte|parecer|tarefas))?$")
 ROTA_ANEXO = re.compile(r"^/anexos/(\d{1,12})$")
 ROTA_TRANSCREVER = re.compile(r"^/api/anexos/(\d{1,12})/transcrever$")
 TIPOS_UPLOAD = {"application/pdf", "image/png", "image/jpeg"}
@@ -43,6 +50,29 @@ TIPOS_UPLOAD = {"application/pdf", "image/png", "image/jpeg"}
 
 EM_BUSCA = set()                 # imóveis com busca de documentos em andamento (a ficha mostra o aviso)
 _TRAVA_BUSCA = threading.Lock()  # uma busca de edital da Caixa por vez: evita pedidos repetidos ao site
+
+COLETAS_RODANDO = set()          # nomes de fonte com uma execução do job em andamento agora
+_TRAVA_COLETAS = threading.Lock()  # evita disparo duplicado da mesma fonte pelo botão "Rodar agora"
+
+
+def disparar_coleta(caminho_base: str, fonte_nome: str) -> bool:
+    """Inicia a execução em segundo plano. Devolve False se essa fonte já está rodando (não dispara de novo)."""
+    with _TRAVA_COLETAS:
+        if fonte_nome in COLETAS_RODANDO:
+            return False
+        COLETAS_RODANDO.add(fonte_nome)
+
+    def tarefa():
+        try:
+            with montagem.repositorio(caminho_base, migrar=False) as repo:
+                f = montagem.fonte(fonte_nome)
+                executar_coleta(f, repo, ESCOPO_JOB[fonte_nome], origem="manual")
+        except Exception as e:                        # erro aqui não pode derrubar o servidor
+            sys.stderr.write(f"  coleta manual de {fonte_nome}: falhou ({e!r})\n")
+        finally:
+            COLETAS_RODANDO.discard(fonte_nome)
+    threading.Thread(target=tarefa, daemon=True).start()
+    return True
 
 
 def baixar_em_segundo_plano(caminho_base: str, pasta_anexos: str, imovel_id: int) -> None:
@@ -57,6 +87,9 @@ def baixar_em_segundo_plano(caminho_base: str, pasta_anexos: str, imovel_id: int
             with montagem.repositorio(caminho_base, migrar=False) as repo:
                 repo.ligar_editais_de_leiloeiros()
                 if (repo.buscar_imovel(imovel_id) or {}).get("fonte") == "caixa":
+                    p = ficha.consultar_pagina_fonte(repo, montagem.CLIENTE_WEB, imovel_id, montagem.FONTES)
+                    if p.get("consultada"):
+                        sys.stderr.write(f"  página da Caixa do imóvel {imovel_id}: {p.get('erro') or 'lida'}\n")
                     with _TRAVA_BUSCA:
                         r = ficha.buscar_edital_caixa(repo, pasta_anexos, montagem.CLIENTE_WEB, imovel_id, montagem.FONTES)
                     sys.stderr.write(f"  edital da Caixa do imóvel {imovel_id}: "
@@ -148,9 +181,19 @@ def _criar_handler(caminho_base: str, porta: int):
             elif url.path == "/api/imoveis":
                 params = parse_qs(url.query, keep_blank_values=True, max_num_fields=100)
                 self._executar(triagem.listar, params)
+            elif url.path == "/api/coletas":
+                self._executar(lambda repo: {
+                    "escopo_job": ESCOPO_JOB, "rodando": sorted(COLETAS_RODANDO),
+                    "status": repo.status_execucoes(), "historico": repo.historico_execucoes(100)})
             elif (m := ROTA_IMOVEL.match(url.path)) and m.group(2) is None:
-                self._executar(lambda repo: {**ficha.ficha(repo, int(m.group(1)), pasta_anexos, montagem.FONTES, montagem.ANALISADOR),
-                                             "buscando_documentos": int(m.group(1)) in EM_BUSCA})
+                def ficha_e_pagina(repo):
+                    iid = int(m.group(1))
+                    im = repo.buscar_imovel(iid) or {}
+                    if im.get("fonte") == "caixa" and im.get("estagio") == "analisar" and ficha.pagina_desatualizada(repo, iid):
+                        baixar_em_segundo_plano(caminho_base, pasta_anexos, iid)   # lê a página e o que faltar
+                    return {**ficha.ficha(repo, iid, pasta_anexos, montagem.FONTES, montagem.ANALISADOR),
+                            "buscando_documentos": iid in EM_BUSCA}
+                self._executar(ficha_e_pagina)
             elif m := ROTA_ANEXO.match(url.path):
                 self._enviar_anexo(int(m.group(1)))
             else:
@@ -210,7 +253,7 @@ def _criar_handler(caminho_base: str, porta: int):
             mt = ROTA_TRANSCREVER.match(url.path)
             if mt:
                 return self._executar(lambda repo: ficha.transcrever_anexo(repo, pasta_anexos, montagem.ANALISADOR, int(mt.group(1))))
-            if url.path not in ("/api/simular", "/api/importar", "/api/editais-caixa") and not (m and m.group(2)):
+            if url.path not in ("/api/simular", "/api/importar", "/api/editais-caixa", "/api/coletas") and not (m and m.group(2)):
                 return self._json(404, {"erro": "rota não encontrada"})
             # exigir JSON impede envio por formulário de outro site (CSRF)
             if tipo_corpo != "application/json":
@@ -233,6 +276,13 @@ def _criar_handler(caminho_base: str, porta: int):
                 if not isinstance(corpo, dict) or set(corpo) != {"url"}:
                     return self._json(400, {"erro": "envie {\"url\": \"...\"}"})
                 return self._executar(lambda repo: importar_link(montagem.FONTES, repo, corpo["url"]))
+            if url.path == "/api/coletas":
+                if not isinstance(corpo, dict) or set(corpo) != {"fonte"} or corpo["fonte"] not in ESCOPO_JOB:
+                    return self._json(400, {"erro": "envie {\"fonte\": \"caixa|megaleiloes|soleon\"}"})
+                fonte_nome = corpo["fonte"]
+                if not disparar_coleta(caminho_base, fonte_nome):
+                    return self._json(409, {"erro": f"a coleta de {fonte_nome} já está rodando"})
+                return self._json(200, {"disparado": True, "fonte": fonte_nome})
             if m.group(2) == "parecer":
                 def parecer(repo):
                     iid = int(m.group(1))
@@ -248,6 +298,9 @@ def _criar_handler(caminho_base: str, porta: int):
                         r["uso"]["custo_transcricao_usd"] = t["custo_usd"]
                     return {**r, "transcricao": t, "documentos_baixados": len(baixados["baixados"]), "erros_documentos": baixados["erros"]}
                 return self._executar(parecer)
+            if m.group(2) == "pagina-fonte":
+                return self._executar(lambda repo: ficha.consultar_pagina_fonte(
+                    repo, montagem.CLIENTE_WEB, int(m.group(1)), montagem.FONTES, forcar=True))
             if m.group(2) == "documentos-fonte":
                 def baixar_agora(repo):
                     iid = int(m.group(1))

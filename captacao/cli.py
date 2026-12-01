@@ -19,7 +19,8 @@ import csv
 import sys
 
 from . import montagem
-from .aplicacao.coletar import coletar, importar_link
+from .aplicacao.coletar import importar_link
+from .aplicacao.execucoes import executar as executar_coleta
 from .aplicacao.portas import EntradaInvalida, ErroDeFonte, FiltroImoveis
 
 
@@ -35,6 +36,7 @@ def cmd_fontes(a, repo):
 
 
 def cmd_coletar(a, repo):
+    from .aplicacao.coletar import coletar
     f = montagem.fonte(a.fonte)
     recorte = a.recorte if a.recorte is not None else (a.uf or "")
     if f.nome == "caixa":
@@ -43,25 +45,49 @@ def cmd_coletar(a, repo):
     if a.arquivo:
         with open(a.arquivo, "rb") as arq:
             arquivo = arq.read()
-    if recorte.lower() == "todos" and not arquivo:          # um recorte por vez; erro num não para os outros
-        total = 0
-        for r_ in f.recortes():
-            try:
-                r = coletar(f, repo, r_, limite=a.limite)
-                total += r["total"]
-                print(f"  {r_}: {r['total']} imóveis, {r['novos']} novos, {r['saidos']} saíram"
-                      + ("" if r["completa"] else " (coleta incompleta)") + (f", {r['avisos']} avisos" if r["avisos"] else ""),
-                      flush=True)
-            except ErroDeFonte as e:
-                print(f"  {r_}: erro: {e}", flush=True)
-        print(f"Fonte {f.nome}: {total} imóveis em {len(f.recortes())} recortes.")
+    # --arquivo (upload manual) e --limite (só testes) ficam fora da auditoria do job:
+    # não são o que o cron roda, e a auditoria é sobre o job de verdade.
+    if arquivo or a.limite:
+        if recorte.lower() == "todos" and not arquivo:
+            total = 0
+            for r_ in f.recortes():
+                try:
+                    r = coletar(f, repo, r_, limite=a.limite)
+                    total += r["total"]
+                    print(f"  {r_}: {r['total']} imóveis, {r['novos']} novos, {r['saidos']} saíram"
+                          + ("" if r["completa"] else " (coleta incompleta)") + (f", {r['avisos']} avisos" if r["avisos"] else ""),
+                          flush=True)
+                except ErroDeFonte as e:
+                    print(f"  {r_}: erro: {e}", flush=True)
+            print(f"Fonte {f.nome}: {total} imóveis em {len(f.recortes())} recortes.")
+            return 0
+        r = coletar(f, repo, recorte, arquivo, a.arquivo or "", limite=a.limite)
+        rotulo = f"{f.nome} {r['recorte']}".strip()
+        print(f"Coleta {r['coleta']} ({rotulo}): {r['total']} imóveis lidos, {r['novos']} novos, "
+              f"{r['alterados']} alterados, {r['saidos']} saíram da lista, {r['avisos']} avisos.")
+        for av in r["lista_avisos"][:10]:
+            print("  aviso:", av)
         return 0
-    r = coletar(f, repo, recorte, arquivo, a.arquivo or "", limite=a.limite)
-    rotulo = f"{f.nome} {r['recorte']}".strip()
-    print(f"Coleta {r['coleta']} ({rotulo}): {r['total']} imóveis lidos, {r['novos']} novos, "
-          f"{r['alterados']} alterados, {r['saidos']} saíram da lista, {r['avisos']} avisos.")
-    for av in r["lista_avisos"][:10]:
-        print("  aviso:", av)
+    # job de verdade (igual ao que o cron roda): auditado em execucoes_coleta
+    escopo = "todos" if recorte.lower() == "todos" else recorte
+
+    def relatar(r_, resultado, erro=None):
+        if escopo != "todos":
+            return
+        if erro is not None:
+            print(f"  {r_}: erro: {erro}", flush=True)
+        else:
+            print(f"  {r_}: {resultado['total']} imóveis, {resultado['novos']} novos, {resultado['saidos']} saíram"
+                  + ("" if resultado["completa"] else " (coleta incompleta)")
+                  + (f", {resultado['avisos']} avisos" if resultado["avisos"] else ""), flush=True)
+
+    r = executar_coleta(f, repo, escopo, origem="cli", relatar=relatar)
+    if escopo == "todos":
+        print(f"Fonte {f.nome}: {r['total']} imóveis, {r['novos']} novos, {r['alterados']} alterados, "
+              f"{r['saidos']} saíram, {r['avisos']} avisos.")
+    else:
+        print(f"Execução {r['execucao']} ({f.nome} {escopo}): {r['total']} imóveis lidos, {r['novos']} novos, "
+              f"{r['alterados']} alterados, {r['saidos']} saíram da lista, {r['avisos']} avisos.")
 
 
 def cmd_importar(a, repo):
