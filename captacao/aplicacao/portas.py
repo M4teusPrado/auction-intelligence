@@ -112,7 +112,9 @@ class FiltroImoveis:
     area_terreno_min: Optional[float] = None
     sem_alertas: bool = False
     mostrar_leiloes_encerrados: bool = False
-    financiamento: bool = False           # só os que a página da Caixa diz aceitar financiamento
+    financiamento: bool = False           # só os que a fonte diz expressamente aceitar financiamento
+    fgts: bool = False                    # ... aceitar FGTS
+    parcelamento: bool = False            # ... aceitar parcelamento
     busca: Optional[str] = None           # trecho de matrícula, nº do imóvel, processo, endereço ou bairro
     ordem: str = "desconto"               # uma de dominio.analise.ORDENACOES
     limite: int = 50

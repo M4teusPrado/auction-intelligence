@@ -2,6 +2,7 @@
 from typing import Optional
 
 from ..dominio import classifica
+from . import pagamento
 from .portas import EntradaInvalida, ErroDeFonte, FonteDeImoveis, ImportadorDeLink, RepositorioDeImoveis
 
 
@@ -23,6 +24,8 @@ def coletar(fonte: FonteDeImoveis, repo: RepositorioDeImoveis, recorte: str = ""
     r = repo.gravar_coleta(fonte.nome, c.recorte, c.origem, c.imoveis, len(avisos), agora, marcar_saidos=completa)
     if hasattr(repo, "ligar_editais_de_leiloeiros"):
         repo.ligar_editais_de_leiloeiros()      # imóvel da Caixa leiloado por quem coletamos: o edital vem de lá
+    if hasattr(repo, "gravar_condicoes"):       # condições de pagamento do anúncio: regra fixa, sem rede
+        r["pagamento_atualizados"] = pagamento.atualizar_varios(repo, repo.ids_da_fonte(fonte.nome), agora)
     r["lista_avisos"] = avisos
     r["recorte"] = c.recorte
     r["completa"] = completa
@@ -44,4 +47,6 @@ def importar_link(fontes: dict, repo: RepositorioDeImoveis, url, agora: Optional
         raise ErroDeFonte(f"a fonte {fonte.nome} devolveu um imóvel marcado como {im.fonte}")
     avisos = classifica.classificar([im])
     imovel_id = repo.gravar_avulso(im, url, agora)
+    if hasattr(repo, "gravar_condicoes"):
+        pagamento.atualizar(repo, imovel_id, agora)
     return {"id": imovel_id, "fonte": fonte.nome, "id_fonte": im.id_fonte, "avisos": avisos}

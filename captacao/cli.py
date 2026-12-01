@@ -108,6 +108,17 @@ def cmd_edital_caixa(a, repo):
           f"anexado em {len(r['anexados_em_analise'])} imóvel(is) em 'Para analisar'")
 
 
+def cmd_pagamento(a, repo):
+    """Recalcula as condições de pagamento a partir dos textos já guardados (sem rede, sem IA)."""
+    from .aplicacao import pagamento
+    ids = repo.ids_da_fonte(a.fonte) if a.fonte else [r[0] for r in repo.con.execute("SELECT id FROM imoveis")]
+    n = pagamento.atualizar_varios(repo, ids)
+    c = repo.contar_pagamento()
+    print(f"{n} imóveis recalculados. Entre os ativos:")
+    for cond, vals in c.items():
+        print(f"  {cond}: " + ", ".join(f"{k} {v}" for k, v in sorted(vals.items())))
+
+
 def cmd_listar(a, repo):
     f = FiltroImoveis(uf=a.uf.upper() if a.uf else None, categorias=[a.categoria.lower()] if a.categoria else [],
                       cidades=[a.cidade] if a.cidade else [], tipo=a.tipo, desconto_min=a.desconto_min, preco_max=a.preco_max,
@@ -172,6 +183,8 @@ def main(argv=None):
     imp = s.add_parser("importar"); imp.add_argument("url"); imp.set_defaults(f=cmd_importar)
     ed = s.add_parser("edital-caixa", help="liga um edital da Caixa a todos os imóveis listados nele")
     ed.add_argument("url"); ed.set_defaults(f=cmd_edital_caixa)
+    pg = s.add_parser("pagamento", help="recalcula financiamento/FGTS/parcelamento a partir dos textos guardados")
+    pg.add_argument("--fonte"); pg.set_defaults(f=cmd_pagamento)
     l = s.add_parser("listar"); l.add_argument("--uf"); l.add_argument("--cidade"); l.add_argument("--tipo")
     l.add_argument("--categoria", help="casa, apartamento, terreno, comercial, rural, outros")
     l.add_argument("--desconto-min", type=float); l.add_argument("--preco-max", type=float)

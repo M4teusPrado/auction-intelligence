@@ -87,9 +87,20 @@ CREATE TABLE IF NOT EXISTS tarefas (             -- o que falta apurar: pergunta
   id INTEGER PRIMARY KEY, imovel_id INTEGER NOT NULL REFERENCES imoveis(id), chave TEXT NOT NULL, texto TEXT NOT NULL,
   origem TEXT NOT NULL, feita INTEGER NOT NULL DEFAULT 0, quando TEXT NOT NULL, UNIQUE (imovel_id, chave)
 );
-CREATE TABLE IF NOT EXISTS paginas_caixa (        -- página do imóvel na Caixa, lida sob demanda (formas de pagamento)
+CREATE TABLE IF NOT EXISTS paginas_caixa (        -- página do imóvel na Caixa, lida sob demanda (texto das formas de pagamento)
   imovel_id INTEGER PRIMARY KEY REFERENCES imoveis(id), url TEXT NOT NULL, quando TEXT NOT NULL,
-  situacao_site TEXT, financiamento INTEGER, fgts INTEGER, formas TEXT, despesas TEXT, erro TEXT
+  situacao_site TEXT, formas TEXT, despesas TEXT, erro TEXT
+);
+CREATE TABLE IF NOT EXISTS condicoes_pagamento (  -- evidências de condição de pagamento (derivadas: refeitas a cada leitura)
+  id INTEGER PRIMARY KEY, imovel_id INTEGER NOT NULL REFERENCES imoveis(id),
+  condicao TEXT NOT NULL, valor TEXT NOT NULL, trecho TEXT NOT NULL,
+  origem TEXT NOT NULL, referencia TEXT, geral INTEGER NOT NULL DEFAULT 0, quando TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_condicoes_imovel ON condicoes_pagamento (imovel_id);
+CREATE TABLE IF NOT EXISTS pagamento_imovel (     -- resumo consolidado por imóvel, para filtro e selos
+  imovel_id INTEGER PRIMARY KEY REFERENCES imoveis(id),
+  financiamento TEXT NOT NULL, fgts TEXT NOT NULL, parcelamento TEXT NOT NULL, a_vista TEXT NOT NULL,
+  somente_a_vista INTEGER NOT NULL DEFAULT 0, quando TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS coletas (
   id INTEGER PRIMARY KEY, fonte TEXT, recorte TEXT, origem TEXT, quando TEXT,
@@ -124,7 +135,7 @@ COLUNAS_NOVAS = [
 # Tabelas criadas depois da primeira versão (o CREATE está em ESQUEMA).
 TABELAS_NOVAS = ("triagens", "investigacao", "anexos", "simulacoes", "anexo_paginas", "leiloes", "pracas",
                  "documentos_fonte", "pareceres", "regras_edital", "editais_caixa", "tarefas", "execucoes_coleta",
-                 "paginas_caixa")
+                 "paginas_caixa", "condicoes_pagamento", "pagamento_imovel")
 
 
 def conectar(caminho: str) -> sqlite3.Connection:
@@ -343,7 +354,10 @@ class RepositorioSQLite:
        AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
                       AND p.data >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')))
         AS leilao_encerrado,
-      (SELECT financiamento FROM paginas_caixa pc WHERE pc.imovel_id = imoveis.id AND pc.erro IS NULL) AS financiamento
+      (SELECT financiamento FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_financiamento,
+      (SELECT fgts FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_fgts,
+      (SELECT parcelamento FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_parcelamento,
+      (SELECT somente_a_vista FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id) AS pg_somente_a_vista
     """
     _ORDENS = {   # nulos sempre no fim; id desempata para a paginação ser estável
         "desconto": "desconto_pct IS NULL, desconto_pct DESC, id",
@@ -389,9 +403,10 @@ class RepositorioSQLite:
                 where.append(expr); args.append(valor)
         if f.sem_alertas:
             where.append("COALESCE(alertas, '') = ''")
-        if f.financiamento:
-            where.append("EXISTS(SELECT 1 FROM paginas_caixa pc WHERE pc.imovel_id = imoveis.id "
-                         "AND pc.erro IS NULL AND pc.financiamento = 1)")
+        for marcado, coluna in ((f.financiamento, "financiamento"), (f.fgts, "fgts"), (f.parcelamento, "parcelamento")):
+            if marcado:     # só o que a fonte diz expressamente; conflito e não informado ficam de fora
+                where.append(f"EXISTS(SELECT 1 FROM pagamento_imovel pg WHERE pg.imovel_id = imoveis.id "
+                             f"AND pg.{coluna} = 'permitido')")
         if not f.mostrar_leiloes_encerrados:
             where.append("""NOT (EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id)
                              AND NOT EXISTS(SELECT 1 FROM pracas p WHERE p.imovel_id = imoveis.id
@@ -464,8 +479,7 @@ class RepositorioSQLite:
         d = dict(r)
         for k in ("formas", "despesas"):
             d[k] = json.loads(d[k] or "[]")
-        for k in ("financiamento", "fgts"):
-            d[k] = None if d[k] is None else bool(d[k])
+        d.pop("financiamento", None); d.pop("fgts", None)   # colunas antigas (30/11): agora em condicoes_pagamento
         return d
 
     def gravar_pagina_caixa(self, imovel_id: int, url: str, quando: str, dados: Optional[dict] = None,
@@ -474,17 +488,70 @@ class RepositorioSQLite:
         if erro:
             self.con.execute("INSERT INTO paginas_caixa (imovel_id, url, quando, erro) VALUES (?,?,?,?) "
                              "ON CONFLICT (imovel_id) DO UPDATE SET erro=excluded.erro, quando=excluded.quando "
-                             "WHERE paginas_caixa.financiamento IS NULL AND paginas_caixa.fgts IS NULL",
+                             "WHERE paginas_caixa.formas IS NULL",
                              (imovel_id, url, quando, erro))
         else:
-            b = lambda v: None if v is None else int(v)
             self.con.execute(
-                "INSERT OR REPLACE INTO paginas_caixa (imovel_id, url, quando, situacao_site, financiamento, fgts, "
-                "formas, despesas, erro) VALUES (?,?,?,?,?,?,?,?,NULL)",
-                (imovel_id, url, quando, dados.get("situacao_site") or "", b(dados.get("financiamento")),
-                 b(dados.get("fgts")), json.dumps(dados.get("formas") or [], ensure_ascii=False),
+                "INSERT OR REPLACE INTO paginas_caixa (imovel_id, url, quando, situacao_site, formas, despesas, erro) "
+                "VALUES (?,?,?,?,?,?,NULL)",
+                (imovel_id, url, quando, dados.get("situacao_site") or "",
+                 json.dumps(dados.get("formas") or [], ensure_ascii=False),
                  json.dumps(dados.get("despesas") or [], ensure_ascii=False)))
         self.con.commit()
+
+    # ------------------------------------------------------------ condições de pagamento
+    def confirmar(self) -> None:
+        self.con.commit()
+
+    def gravar_condicoes(self, imovel_id: int, evidencias: List[dict], resumo: dict, quando: str,
+                         confirmar: bool = True) -> None:
+        """Troca as evidências do imóvel pelas recém-extraídas (são derivadas dos textos, não registro de pessoa)."""
+        self.con.execute("DELETE FROM condicoes_pagamento WHERE imovel_id=?", (imovel_id,))
+        self.con.executemany(
+            "INSERT INTO condicoes_pagamento (imovel_id, condicao, valor, trecho, origem, referencia, geral, quando) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            [(imovel_id, e["condicao"], e["valor"], e["trecho"], e["origem"], e.get("referencia"),
+              int(bool(e.get("geral"))), quando) for e in evidencias])
+        self.con.execute(
+            "INSERT OR REPLACE INTO pagamento_imovel (imovel_id, financiamento, fgts, parcelamento, a_vista, "
+            "somente_a_vista, quando) VALUES (?,?,?,?,?,?,?)",
+            (imovel_id, resumo["financiamento"], resumo["fgts"], resumo["parcelamento"], resumo["a_vista"],
+             int(resumo["somente_a_vista"]), quando))
+        if confirmar:
+            self.con.commit()
+
+    def evidencias_pagamento(self, imovel_id: int) -> List[dict]:
+        return [{**dict(r), "geral": bool(r["geral"])} for r in self.con.execute(
+            "SELECT condicao, valor, trecho, origem, referencia, geral FROM condicoes_pagamento WHERE imovel_id=? "
+            "ORDER BY id", (imovel_id,))]
+
+    def textos_para_pagamento(self, imovel_id: int) -> dict:
+        """Textos de onde sai a condição de pagamento: anúncio, página da fonte e editais do próprio imóvel
+        (edital da Caixa fica de fora: é coletivo e manda olhar a página de cada imóvel)."""
+        im = self.con.execute("SELECT fonte, descricao, link FROM imoveis WHERE id=?", (imovel_id,)).fetchone()
+        pag = self.con.execute("SELECT url, formas FROM paginas_caixa WHERE imovel_id=? AND formas IS NOT NULL",
+                               (imovel_id,)).fetchone()
+        editais = [] if im is None or im["fonte"] == "caixa" else [
+            {"anexo_id": r["anexo_id"], "pagina": r["pagina"], "texto": r["texto"]} for r in self.con.execute(
+                "SELECT p.anexo_id, p.pagina, p.texto FROM anexo_paginas p JOIN anexos a ON a.id = p.anexo_id "
+                "WHERE a.imovel_id=? AND a.tipo='edital' AND a.nome_original NOT LIKE '%(Caixa)%' "
+                "ORDER BY p.anexo_id, p.pagina", (imovel_id,))]
+        return {"fonte": im["fonte"] if im else None, "anuncio": (im["descricao"] or "") if im else "",
+                "link": im["link"] if im else None,
+                "pagina": {"url": pag["url"], "formas": json.loads(pag["formas"] or "[]")} if pag else None,
+                "editais": editais}
+
+    def ids_da_fonte(self, fonte: str) -> List[int]:
+        return [r[0] for r in self.con.execute("SELECT id FROM imoveis WHERE fonte=?", (fonte,))]
+
+    def contar_pagamento(self) -> dict:
+        """{condicao: {valor: n}} entre imóveis ativos (para a tela mostrar a cobertura honestamente)."""
+        saida = {}
+        for c in ("financiamento", "fgts", "parcelamento"):
+            saida[c] = dict(self.con.execute(
+                f"SELECT COALESCE(pg.{c}, 'nao_informado'), COUNT(*) FROM imoveis i "
+                f"LEFT JOIN pagamento_imovel pg ON pg.imovel_id = i.id WHERE i.situacao='ativo' GROUP BY 1"))
+        return saida
 
     def edital_caixa(self, codigo: str) -> Optional[dict]:
         r = self.con.execute("SELECT * FROM editais_caixa WHERE codigo=?", (codigo,)).fetchone()
@@ -558,7 +625,8 @@ class RepositorioSQLite:
                 f"SELECT {coluna}, COUNT(*) FROM imoveis WHERE situacao='ativo' AND {coluna} IS NOT NULL "
                 f"AND {coluna} <> '' GROUP BY {coluna} ORDER BY {ordem}")]
         return {"fontes": contar("fonte", "2 DESC, 1"), "modalidades": contar("modalidade", "2 DESC, 1"),
-                "categorias": contar("categoria", "2 DESC, 1"), "cidades": contar("cidade", "1")}
+                "categorias": contar("categoria", "2 DESC, 1"), "cidades": contar("cidade", "1"),
+                "pagamento": self.contar_pagamento()}
 
     def historico(self, imovel_id: int) -> List[dict]:
         return [dict(r) for r in self.con.execute(

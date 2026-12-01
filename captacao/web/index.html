@@ -223,6 +223,22 @@
                      border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
   .etiqueta-ok { background: var(--sucesso-claro); color: var(--sucesso-escuro); border: 1px solid var(--sucesso);
                  border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; font-weight: 550; }
+  .pg-rapido { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pg-rapido .pg-rot { font-size: 12px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 999px;
+          padding: 3px 10px; font-size: 13px; cursor: pointer; user-select: none; background: var(--fundo-cartao, transparent); }
+  .pill input { position: absolute; opacity: 0; pointer-events: none; }
+  .pill .qtd { color: var(--texto-3); font-size: 11.5px; }
+  .pill:has(input:checked) { background: var(--sucesso-claro); border-color: var(--sucesso); color: var(--sucesso-escuro); font-weight: 600; }
+  .pill:has(input:focus-visible) { outline: 2px solid var(--sucesso); outline-offset: 2px; }
+  .pg-cond { display: grid; gap: 8px; margin: 4px 0 0; }
+  .pg-linha { display: grid; grid-template-columns: 150px 1fr; gap: 4px 12px; align-items: start; }
+  .pg-linha .pg-prova { font-size: 13px; color: var(--texto-2); }
+  .pg-linha q { font-style: italic; }
+  .pg-linha .pg-orig { color: var(--texto-3); font-size: 12px; margin-left: 6px; }
+  .etiqueta-neutra { background: transparent; color: var(--texto-3); border: 1px dashed var(--borda);
+                     border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; }
+  @media (max-width: 640px) { .pg-linha { grid-template-columns: 1fr; } }
   .pag-fonte { border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 12px; margin: 10px 0;
                display: grid; gap: 6px; font-size: 14px; }
   .pag-fonte .pf-topo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1151,7 +1167,6 @@
         <div class="painel-filtro">
           <label class="opcao"><input type="checkbox" id="f-sem-alertas" name="sem_alertas"> Esconder imóveis com alerta</label>
           <label class="opcao"><input type="checkbox" id="f-mostrar-encerrados" name="mostrar_leiloes_encerrados"> Mostrar leilões já encerrados</label>
-          <label class="opcao" title="A Caixa só informa isso na página de cada imóvel. O sistema lê a página dos imóveis que vocês marcam Para analisar."><input type="checkbox" id="f-financiamento" name="financiamento"> Aceita financiamento Caixa (imóveis já analisados)</label>
           <label class="rotulo-campo" for="f-ordem" style="margin-top:10px">Ordenar por</label>
           <select class="campo" id="f-ordem" name="ordem">
             <option value="preco">Menor preço</option>
@@ -1170,6 +1185,13 @@
       <input class="campo busca-rapida" type="search" id="busca-rapida" maxlength="80"
              placeholder="Buscar por matrícula, nº do imóvel, processo, endereço ou bairro"
              aria-label="Buscar por matrícula, número do imóvel, processo, endereço ou bairro">
+      <div class="pg-rapido" role="group" aria-label="Aceita como pagamento"
+           title="Só imóveis em que o anúncio, a página do imóvel ou o edital dizem isso expressamente. Caixa: lido da página dos imóveis em Para analisar.">
+        <span class="pg-rot">Aceita</span>
+        <label class="pill"><input type="checkbox" id="f-financiamento"> Financiamento <span class="qtd num" id="n-financiamento"></span></label>
+        <label class="pill"><input type="checkbox" id="f-fgts"> FGTS <span class="qtd num" id="n-fgts"></span></label>
+        <label class="pill"><input type="checkbox" id="f-parcelamento"> Parcelado <span class="qtd num" id="n-parcelamento"></span></label>
+      </div>
       <span class="total num" id="total" aria-live="polite"></span>
       <span class="ordem-atual" id="resumo-filtros"></span>
       <button type="button" class="btn abrir-gaveta" id="abrir-gaveta" aria-controls="filtros" aria-expanded="false">Filtros</button>
@@ -1256,6 +1278,8 @@ async function api(caminho, opcoes) {
 }
 
 /* ---------- filtros ---------- */
+const PG_RAPIDO = ["financiamento", "fgts", "parcelamento"];
+const PG_NOME = { financiamento: "financiamento", fgts: "FGTS", parcelamento: "parcelamento", a_vista: "à vista" };
 function marcados(nome) {
   return [...document.querySelectorAll(`input[name="${nome}"]:checked`)].map((i) => i.value);
 }
@@ -1281,7 +1305,7 @@ function parametros() {
   }
   if ($("f-sem-alertas").checked) p.set("sem_alertas", "1");
   if ($("f-mostrar-encerrados").checked) p.set("mostrar_leiloes_encerrados", "1");
-  if ($("f-financiamento").checked) p.set("financiamento", "1");
+  for (const c of PG_RAPIDO) if ($(`f-${c}`).checked) p.set(c, "1");
   p.set("ordem", $("f-ordem").value);
   p.set("pagina", String(estado.pagina));
   return p;
@@ -1291,7 +1315,7 @@ function contarFiltrosAtivos() {
   n += estado.cidades.length;
   for (const id of ["f-cidade", "f-preco-min", "f-preco-max", "f-desconto", "f-area"]) if ($(id).value.trim()) n++;
   if ($("f-sem-alertas").checked) n++;
-  if ($("f-financiamento").checked) n++;
+  for (const c of PG_RAPIDO) if ($(`f-${c}`).checked) n++;
   return n;
 }
 function montarOpcoes(alvo, nome, itens, marcar, rotulo) {
@@ -1449,14 +1473,24 @@ function cartao(im, faixas) {
     identidade,
     precoBloco,
     acoes(im),
-    (im.alertas.length || im.leilao_encerrado || im.situacao === "saiu_da_lista" || im.financiamento != null) ? el("div", { class: "alertas", "aria-label": "Alertas" },
-      [im.financiamento === 1 ? el("span", { class: "etiqueta-ok", text: "Aceita financiamento" }) : null,
-       im.financiamento === 0 ? el("span", { class: "etiqueta-alerta", text: "Não aceita financiamento" }) : null,
+    (im.alertas.length || im.leilao_encerrado || im.situacao === "saiu_da_lista" || selosPagamento(im).length) ? el("div", { class: "alertas", "aria-label": "Alertas" },
+      [...selosPagamento(im),
        im.situacao === "saiu_da_lista" ? el("span", { class: "etiqueta-alerta", text: `Saiu da lista da ${nomeFonte(im.fonte)}` }) : null,
        ...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
        im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null].filter(Boolean)) : null,
     im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null);
   return card;
+}
+function selosPagamento(im) {
+  const s = [];
+  if (im.pg_financiamento === "permitido") s.push(el("span", { class: "etiqueta-ok", text: "✓ Financiamento" }));
+  if (im.pg_fgts === "permitido") s.push(el("span", { class: "etiqueta-ok", text: "✓ FGTS" }));
+  if (im.pg_parcelamento === "permitido") s.push(el("span", { class: "etiqueta-ok", text: "✓ Parcelado" }));
+  if (im.pg_somente_a_vista) s.push(el("span", { class: "etiqueta-alerta", text: "Só à vista" }));
+  else if (im.pg_financiamento === "nao_permitido") s.push(el("span", { class: "etiqueta-alerta", text: "Sem financiamento" }));
+  if ([im.pg_financiamento, im.pg_fgts, im.pg_parcelamento].includes("conflito"))
+    s.push(el("span", { class: "etiqueta-alerta", text: "Pagamento: fontes divergem" }));
+  return s;
 }
 function acoes(im) {
   const caixa = el("div", { class: "acoes" });
@@ -1566,7 +1600,7 @@ function marcarGruposFiltro() {
   marcar("preco", [$("f-preco-min"), $("f-preco-max")].filter((c) => c.value.trim()).length);
   marcar("desconto", $("f-desconto").value.trim() ? 1 : 0);
   marcar("area", $("f-area").value.trim() ? 1 : 0);
-  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0) + ($("f-financiamento").checked ? 1 : 0));
+  marcar("mais", ($("f-sem-alertas").checked ? 1 : 0) + ($("f-mostrar-encerrados").checked ? 1 : 0));
 }
 function desenharFiltrosAtivos() {
   marcarGruposFiltro();
@@ -1588,7 +1622,8 @@ function desenharFiltrosAtivos() {
     }
     if ($("f-sem-alertas").checked) chips.push(chip("sem alertas", () => { $("f-sem-alertas").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
     if ($("f-mostrar-encerrados").checked) chips.push(chip("mostrar encerrados", () => { $("f-mostrar-encerrados").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
-    if ($("f-financiamento").checked) chips.push(chip("aceita financiamento", () => { $("f-financiamento").checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
+    for (const c of PG_RAPIDO) if ($(`f-${c}`).checked)
+      chips.push(chip(`aceita ${PG_NOME[c]}`, () => { $(`f-${c}`).checked = false; desenharFiltrosAtivos(); aoMudarFiltro(); }));
   }
   alvo.replaceChildren(...chips);
   alvo.hidden = !chips.length;
@@ -1662,12 +1697,17 @@ let timerBusca = null;
 $("busca-rapida").addEventListener("input", () => { clearTimeout(timerBusca); timerBusca = setTimeout(aoMudarFiltro, 350); });
 function limparFiltros() {
   $("form-filtros").reset();
+  for (const c of PG_RAPIDO) $(`f-${c}`).checked = false;
   $("busca-rapida").value = "";
   estado.cidades = []; desenharCidades();
   document.querySelectorAll('#form-filtros input[type="checkbox"]').forEach((c) => (c.checked = false));
   aoMudarFiltro();
 }
 $("limpar").addEventListener("click", limparFiltros);
+for (const c of PG_RAPIDO) $(`f-${c}`).addEventListener("change", () => { desenharFiltrosAtivos(); aoMudarFiltro(); });
+function contarPagamento(pg) {     // quantos imóveis ativos a fonte diz aceitar cada forma (cobertura honesta)
+  for (const c of PG_RAPIDO) $(`n-${c}`).textContent = ((pg || {})[c] || {}).permitido ? ((pg[c].permitido).toLocaleString("pt-BR")) : "0";
+}
 function irParaPagina(p) { estado.pagina = p; carregarLista(); window.scrollTo({ top: 0 }); }
 function paginasVisiveis(atual, total) {
   return [...new Set([1, total, atual - 1, atual, atual + 1])].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
@@ -1746,6 +1786,7 @@ async function iniciar() {
   try {
     const [, opcoes] = await Promise.all([carregarResumo(), api("/api/opcoes")]);
     estado.opcoes = opcoes;
+    contarPagamento(opcoes.pagamento);
     Object.assign(NOMES_FONTE, opcoes.nomes_fontes || {});
     desenharTopo();                               // redesenha o topo já com os nomes das fontes
     montarOpcoes($("f-fonte"), "fonte", opcoes.fontes || [], () => false, nomeFonte);
@@ -1885,6 +1926,7 @@ function painelImovel(d) {
     im.leilao ? blocoLeilao(im) : null,
     im.situacao === "saiu_da_lista" ? el("div", { class: "alertas-ficha" }, el("b", { text: `Saiu da lista da ${nomeFonte(im.fonte)}: ` }),
       `não aparece na lista desde ${dataBR(im.ultima_vez)}. Pode estar em disputa ou com proposta em análise; confira a situação abaixo ou na página da fonte.`) : null,
+    blocoPagamento(d),
     blocoPaginaFonte(d),
     im.alertas.length ? el("div", { class: "alertas-ficha" }, el("b", { text: "Atenção aos dados: " }), im.alertas.map((a) => ALERTAS[a] || a).join("; ")) : null,
     im.leilao_encerrado ? el("div", { class: "alertas-ficha" }, el("b", { text: "Leilão já ocorreu: " }),
@@ -1893,6 +1935,41 @@ function painelImovel(d) {
     el("details", { class: "dobra" }, el("summary", { text: `Todos os dados da ${nomeFonte(im.fonte)}` }),
       el("dl", { class: "dados num" }, linhas.flatMap(([a, b]) => [el("dt", { text: a }), el("dd", { text: b })]))),
     proximo("investigar", "Próximo: investigar →"));
+}
+/* condições de pagamento: só o que a fonte diz expressamente, com o trecho que prova (dominio/pagamento.py) */
+const PG_VALOR = { permitido: ["etiqueta-ok", "Permitido"], nao_permitido: ["etiqueta-alerta", "Não permitido"],
+                   conflito: ["etiqueta-alerta", "Fontes divergem"], nao_informado: ["etiqueta-neutra", "Não informado"] };
+function provaPagamento(d, e) {
+  const origem = (d.pagamento.origens || {})[e.origem] || e.origem;
+  let ir = null;
+  const m = /^anexo:(\d+):p(\d+)$/.exec(e.referencia || "");
+  if (m) ir = el("button", { type: "button", class: "btn btn-texto", text: `abrir p.${m[2]}`, onclick: () => {
+    const a = d.anexos.find((x) => x.id === Number(m[1]));
+    abaFicha("investigar");
+    abrirNoLeitor({ anexoId: Number(m[1]), nome: a ? nomeDoc(d, a) : "Edital", pagina: Number(m[2]), trecho: e.trecho });
+  } });
+  else if (/^https:\/\//.test(e.referencia || "")) ir = el("a", { href: e.referencia, target: "_blank", rel: "noopener noreferrer", text: "ver ↗" });
+  return el("div", { class: "pg-prova" }, el("q", { text: e.trecho }),
+    el("span", { class: "pg-orig", text: `${e.geral ? "condição geral · " : ""}${origem}` }), ir ? " " : null, ir);
+}
+function blocoPagamento(d) {
+  const pg = d.pagamento; if (!pg) return null;
+  const algum = pg.condicoes.some((c) => c.valor !== "nao_informado") || pg.restricoes.length;
+  const linhas = pg.condicoes.map((c) => {
+    const [cls, txt] = PG_VALOR[c.valor] || PG_VALOR.nao_informado;
+    return el("div", { class: "pg-linha" },
+      el("div", {}, el("b", { text: c.rotulo }), el("div", {}, el("span", { class: cls, text: txt }))),
+      el("div", {}, ...(c.evidencias || []).slice(0, 2).map((e) => provaPagamento(d, e)),
+        ...(c.divergencias || []).slice(0, 1).map((e) => el("div", { class: "dica" },
+          e.origem === c.origem ? "A condição geral do leilão diz outra coisa: " : "Outra fonte diz outra coisa: ", provaPagamento(d, e)))));
+  });
+  return el("div", { class: "pag-fonte" },
+    el("div", { class: "pf-topo" }, el("b", { text: "Condições de pagamento" }),
+      pg.somente_a_vista ? el("span", { class: "etiqueta-alerta", text: "Exige pagamento à vista" }) : null,
+      el("span", { class: "dica", text: algum ? "só o que está escrito na fonte" : "a fonte não diz nada sobre pagamento" })),
+    algum ? el("div", { class: "pg-cond" }, linhas) : null,
+    pg.restricoes.length ? el("details", {}, el("summary", { text: `Restrições e exigências (${pg.restricoes.length})` }),
+      el("div", { class: "pg-cond" }, pg.restricoes.slice(0, 8).map((e) => provaPagamento(d, e)))) : null);
 }
 /* página do imóvel na Caixa: formas de pagamento e situação, lidas sob demanda (1x por dia) */
 function blocoPaginaFonte(d) {
@@ -1904,14 +1981,12 @@ function blocoPaginaFonte(d) {
     try { await api(`/api/imoveis/${im.id}/pagina-fonte`, POST_JSON({})); await abrirFicha(im.id); }
     catch (e) { msg.textContent = e.message; b.disabled = false; }
   } });
-  const sim = (v, rot) => v == null ? null : el("span", { class: v ? "etiqueta-ok" : "etiqueta-alerta", text: `${v ? "Aceita" : "Não aceita"} ${rot}` });
   if (!p) return el("div", { class: "pag-fonte" }, el("div", { class: "pf-topo" },
-    el("b", { text: "Formas de pagamento" }),
-    el("span", { class: "dica", text: d.buscando_documentos ? "lendo a página da Caixa…" : "ainda não lidas da página da Caixa" }), b), msg);
+    el("b", { text: "Página do imóvel na Caixa" }),
+    el("span", { class: "dica", text: d.buscando_documentos ? "lendo…" : "ainda não lida (formas de pagamento e situação)" }), b), msg);
   return el("div", { class: "pag-fonte" },
     el("div", { class: "pf-topo" }, el("b", { text: "Na página da Caixa" }),
       p.situacao_site ? el("span", { class: "etiqueta-alerta", text: p.situacao_site }) : null,
-      sim(p.financiamento, "financiamento"), sim(p.fgts, "FGTS"),
       el("span", { class: "dica", text: `${p.erro ? "falhou" : "lida"} em ${dataBR(p.quando)}` }), b),
     p.erro ? el("p", { class: "dica erro", text: `Não foi possível ler: ${p.erro}` }) : null,
     (p.formas.length || p.despesas.length) ? el("details", {}, el("summary", { text: "O que a página diz" }),

@@ -13,6 +13,7 @@ from datetime import datetime
 from .. import documentos
 from ..dominio import simulador
 from ..dominio.analise import ITENS_CHAVES, STATUS_INVESTIGACAO, TIPOS_ANEXO, checklist
+from . import pagamento
 from .portas import BaixadorWeb, EntradaInvalida, ErroDeFonte, NaoEncontrado, RepositorioDeAnalise
 
 ANEXO_MAX = 25 * 1024 * 1024
@@ -89,6 +90,7 @@ def ficha(repo: RepositorioDeAnalise, imovel_id: int, pasta: str = None, fontes:
             "tarefas": tarefas(repo, imovel_id),
             "regras_edital": _regras_dos_editais(repo, imovel_id),
             "pagina_fonte": repo.pagina_caixa(imovel_id) if im.get("fonte") == "caixa" else None,
+            "pagamento": pagamento.da_ficha(repo, imovel_id),
             "ia": {"disponivel": analisador is not None and analisador.disponivel() is None,
                    "motivo": "a análise com IA não está configurada" if analisador is None else analisador.disponivel(),
                    "modelo": getattr(analisador, "modelo", None)}}
@@ -137,6 +139,8 @@ def anexar(repo: RepositorioDeAnalise, pasta: str, imovel_id: int, tipo: str, no
         f.write(dados)
     anexo_id = repo.inserir_anexo(imovel_id, tipo, nome, relativo, len(dados), sha, _agora(agora))
     _ler_pdf(repo, anexo_id, dados)
+    if tipo == "edital":
+        pagamento.atualizar(repo, imovel_id, agora)
     return {"anexos": repo.anexos(imovel_id), "achados": _achados(repo, imovel_id), "duplicado": False}
 
 
@@ -243,6 +247,8 @@ def transcrever_anexo(repo: RepositorioDeAnalise, pasta: str, transcritor, anexo
     if not any(p.strip() for p in paginas):
         raise ErroDeAnalise("a IA não encontrou texto legível neste PDF")
     repo.gravar_leitura(anexo_id, "transcrito_ia", paginas)
+    if a.get("tipo") == "edital":
+        pagamento.atualizar(repo, a["imovel_id"])
     return {"anexos": repo.anexos(a["imovel_id"]), "achados": _achados(repo, a["imovel_id"]),
             "uso": r.get("uso") or {}, "paginas": len(paginas)}
 
@@ -403,6 +409,7 @@ def consultar_pagina_fonte(repo, baixador: BaixadorWeb, imovel_id: int, fontes: 
         repo.gravar_pagina_caixa(imovel_id, url, _agora(agora), erro=str(e))
         return {"consultada": True, "erro": str(e), "pagina": repo.pagina_caixa(imovel_id)}
     repo.gravar_pagina_caixa(imovel_id, url, _agora(agora), dados)
+    pagamento.atualizar(repo, imovel_id, agora)
     return {"consultada": True, "pagina": repo.pagina_caixa(imovel_id)}
 
 

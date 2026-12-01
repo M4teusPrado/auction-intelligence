@@ -204,8 +204,8 @@ def _texto_html(trecho: str) -> str:
 
 
 def interpretar_detalhe(pagina: str) -> dict:
-    """Formas de pagamento, regras de despesas e situação da página do imóvel. Só o que está escrito:
-    financiamento/fgts: True/False pelo que a lista de formas aceitas diz; None sem essa lista."""
+    """Texto das formas de pagamento aceitas, regras de despesas e situação da página do imóvel.
+    A interpretação (financiamento, FGTS...) é do domínio: dominio/pagamento.py."""
     texto = _texto_html(pagina)
     m = re.search(r"(?is)<p[^>]*>(?:(?!</p>).)*FORMAS DE PAGAMENTO.*?</p>", pagina)
     if m:                       # só o parágrafo das formas de pagamento e despesas
@@ -229,16 +229,8 @@ def interpretar_detalhe(pagina: str) -> dict:
     despesas = bloco("REGRAS PARA PAGAMENTO DAS DESPESAS", ("CORRETORES", "REGRAS DA VENDA", "FAZER UMA PROPOSTA",
                                                            "BAIXAR EDITAL", "LANCE", "GALERIA"))
 
-    def permite(palavra):
-        for f in formas:
-            fl = chave(f)
-            if palavra in fl:
-                return not re.search(r"\bnao (permite|aceita)\b", fl)
-        return False if formas else None     # a página lista as formas ACEITAS: ausente = não aceita
-    financiamento = permite("financiamento")
     situacao = ""
     m = re.search(r"(?is)<span[^>]*id=['\"]disputa['\"][^>]*>(.*?)</span>", pagina)
     if m:
         situacao = _texto_html(m.group(1))
-    return {"situacao_site": situacao, "financiamento": financiamento, "fgts": permite("fgts"),
-            "formas": formas, "despesas": despesas}
+    return {"situacao_site": situacao, "formas": formas, "despesas": despesas}
