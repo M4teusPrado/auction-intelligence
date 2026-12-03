@@ -3412,7 +3412,7 @@ function rota() {
   marcarNavAtiva(emColetas ? "nav-coletas" : "nav-triagem");
   pararPollingColetas();
   if (naFicha && $("vista-ficha").hidden) rolagemTriagem = window.scrollY;
-  $("topo-editorial").hidden = emColetas;
+  $("topo-editorial").hidden = emColetas || naFicha;
   $("vista-coletas").hidden = !emColetas;
   $("vista-triagem").hidden = naFicha || emColetas; $("abas").hidden = naFicha || emColetas;
   $("vista-ficha").hidden = !naFicha;
@@ -3435,7 +3435,7 @@ function seloColeta(status) {
   const texto = { ok: "OK", erro: "Erro", rodando: "Rodando…" }[status] || "Nunca rodou";
   return el("span", { class: `selo-coleta ${status || "nunca"}`, text: texto });
 }
-function cardColeta(fonteNome, escopoPadrao, status, rodando) {
+function cardColeta(fonteNome, escopoPadrao, status, rodando, destaque) {
   const escopoTxt = escopoPadrao === "todos" ? "todos os sites" : escopoPadrao;
   const st = rodando ? "rodando" : status?.status;
   return el("div", { class: "coleta-card" },
@@ -3449,8 +3449,22 @@ function cardColeta(fonteNome, escopoPadrao, status, rodando) {
       el("div", { class: "ck-num" }, el("b", { class: "num", text: status.saidos ?? "—" }), el("small", { text: "saíram" })),
       el("div", { class: "ck-num" }, el("b", { class: "num", text: status.avisos ?? "—" }), el("small", { text: "avisos" }))) : null,
     status?.erro ? el("div", { class: "ck-erro", text: status.erro }) : null,
-    el("button", { type: "button", class: "btn btn-primario", disabled: rodando,
+    /* um selo por tela (DESIGN.md): só a fonte que mais precisa de atenção fica com o botão
+       preenchido; as outras ficam secundárias (achado da auditoria 03/12) */
+    el("button", { type: "button", class: "btn" + (destaque ? " btn-primario" : ""), disabled: rodando,
         onclick: (ev) => dispararColeta(fonteNome, ev.currentTarget) }, rodando ? "Rodando…" : "Rodar agora"));
+}
+/* escolhe a fonte com erro > sem nenhuma execução ainda > mais avisos > execução mais antiga */
+function fonteQuePrecisaAtencao(d) {
+  const fontes = Object.keys(NOMES_FONTE_JOB);
+  const comErro = fontes.find((f) => d.status[f]?.erro);
+  if (comErro) return comErro;
+  const semExecucao = fontes.find((f) => !d.status[f]);
+  if (semExecucao) return semExecucao;
+  const porAvisos = [...fontes].sort((a, b) => (d.status[b]?.avisos ?? 0) - (d.status[a]?.avisos ?? 0));
+  if (d.status[porAvisos[0]]?.avisos) return porAvisos[0];
+  const dataFonte = (f) => new Date(d.status[f].concluida_em || d.status[f].iniciada_em).getTime();
+  return fontes.reduce((mais_antiga, f) => (dataFonte(f) < dataFonte(mais_antiga) ? f : mais_antiga));
 }
 function linhaHistorico(h) {
   return el("tr", {},
@@ -3465,7 +3479,9 @@ function linhaHistorico(h) {
     el("td", { class: "num", text: h.avisos ?? "—" }));
 }
 function renderColetas(d) {
-  const cards = Object.keys(NOMES_FONTE_JOB).map((f) => cardColeta(f, d.escopo_job[f], d.status[f], d.rodando.includes(f)));
+  const destaque = fonteQuePrecisaAtencao(d);
+  const cards = Object.keys(NOMES_FONTE_JOB).map((f) =>
+    cardColeta(f, d.escopo_job[f], d.status[f], d.rodando.includes(f), f === destaque));
   $("coletas-cards").replaceChildren(...cards);
   const corpo = $("coletas-tabela-corpo");
   if (!d.historico.length) {
