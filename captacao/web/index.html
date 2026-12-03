@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auction Intelligence · Triagem</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='6'%20fill='%2316181D'/%3E%3Ctext%20x='16'%20y='22'%20font-family='Georgia,serif'%20font-size='19'%20font-weight='600'%20fill='%23F1E7DA'%20text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:wght@100..800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
@@ -15,7 +16,7 @@
     --borda-forte: #C9C2B0;
     --texto: #16181D;
     --texto-2: #44484F;
-    --texto-3: #6B6F77;
+    --texto-3: #62666E;   /* 4,9:1 sobre o papel (antes 4,4:1, abaixo do AA) */
     --neutro: #A9ACA6;
     --destaque: #3A4270;
     --destaque-escuro: #2C3357;
@@ -51,6 +52,14 @@
     --sp-5: 20px;
     --sp-6: 24px;
     --raio: 3px;
+    --sombra-sopro: 0 1px 2px rgba(22,24,29,.04), 0 2px 8px rgba(22,24,29,.04);
+    --sombra-suspenso: 0 10px 28px rgba(22,24,29,.12);
+    --sombra-gaveta: 4px 0 24px rgba(22,24,29,.14);
+    --sombra-dialogo: 0 20px 60px rgba(22,24,29,.18);
+    --ease-saida: cubic-bezier(.2, 0, 0, 1);
+    --t-toque: 140ms;
+    --t-camada: 200ms;
+    --ease-chegada: cubic-bezier(.16, 1, .3, 1);
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -61,6 +70,10 @@
     font: 15px/1.45 var(--sans);
   }
   .num { font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--destaque-claro); color: var(--destaque-escuro); }
+  input, textarea { caret-color: var(--destaque); }
+  html { scrollbar-color: var(--borda-forte) transparent; }
+  a { text-underline-offset: .18em; }
   :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
   button, input, select, textarea { font: inherit; color: inherit; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -83,6 +96,7 @@
     appearance: none; background: none; border: 0; border-bottom: 3px solid transparent;
     padding: 8px 12px 10px; text-align: left; cursor: pointer; color: var(--texto-2);
   }
+  .aba { transition: background-color var(--t-toque) var(--ease-saida), border-color var(--t-toque) var(--ease-saida), color var(--t-toque) var(--ease-saida); }
   .aba:hover { background: #f0f2ef; }
   .aba .rotulo { display: block; font-size: 13px; font-weight: 550; }
   .aba .contagem { display: block; font-size: 24px; font-weight: 650; color: var(--texto); line-height: 1.15; }
@@ -133,7 +147,12 @@
     appearance: none; border: 1px solid var(--borda-forte); background: var(--superficie);
     padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 550; font-size: 14px;
     min-height: 38px;
+    transition: background-color var(--t-toque) var(--ease-saida), border-color var(--t-toque) var(--ease-saida),
+                color var(--t-toque) var(--ease-saida), box-shadow var(--t-toque) var(--ease-saida), transform 80ms var(--ease-saida);
   }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn-seguir .icone { transition: translate var(--t-camada) var(--ease-chegada); }
+  @media (hover: hover) { .btn-seguir:hover .icone { translate: 3px 0; } }
   .btn:hover { background: #f0f2ef; }
   .btn-primario { background: var(--destaque); border-color: var(--destaque); color: #fff; }
   .btn-primario:hover { background: var(--destaque-escuro); }
@@ -161,7 +180,8 @@
     .filtro-grupo .painel-filtro {
       position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 230px; max-width: 320px;
       background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: 8px;
-      box-shadow: 0 10px 28px rgba(22,24,29,.12); padding: 14px; max-height: 360px; overflow: auto;
+      box-shadow: var(--sombra-suspenso); padding: 14px; max-height: 360px; overflow: auto;
+      animation: painel-entra var(--t-camada) var(--ease-saida);
     }
     .filtro-grupo .painel-filtro.dupla { display: grid; }
   }
@@ -174,8 +194,24 @@
   .abrir-gaveta { display: none; margin-left: auto; }
   .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .lista[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
-  .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px; transition: opacity .14s ease, transform .14s ease; }
+  .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px;
+            transition: opacity .14s ease, transform .14s ease, box-shadow var(--t-camada) var(--ease-saida),
+                        border-color var(--t-camada) var(--ease-saida), background-color var(--t-camada) var(--ease-saida); }
+  @media (hover: hover) { .cartao:hover { box-shadow: var(--sombra-sopro); border-color: var(--borda-forte); } }
   .cartao.saindo { opacity: 0; transform: scale(.97); }
+  /* carimbo do cartório: aparece só depois que o servidor registrou a decisão (DESIGN.md "Cartório moderno") */
+  .cartao { position: relative; }
+  .carimbo {
+    position: absolute; right: 200px; top: 50%; z-index: 2; pointer-events: none;
+    transform: translateY(-50%) rotate(-7deg); transform-origin: center;
+    font: 700 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+    padding: 7px 12px 6px; border: 2px solid currentColor; border-radius: 4px;
+    color: var(--destaque-escuro); background: color-mix(in srgb, var(--superficie) 82%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+    opacity: .92;
+  }
+  .carimbo.descartado { color: var(--erro); }
+  @media (max-width: 760px) { .carimbo { right: 16px; top: 18px; transform: rotate(-7deg); } }
   @media (prefers-reduced-motion: reduce) { .cartao { transition: none; } }
   .filtros-ativos { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 var(--sp-3); }
   .chip-filtro {
@@ -228,6 +264,8 @@
   .tambem-em small { color: var(--texto-3); }
   .pg-rapido { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .pg-rapido .pg-rot { font-size: 12px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; }
+  .pill { transition: background-color var(--t-toque) var(--ease-saida), border-color var(--t-toque) var(--ease-saida), color var(--t-toque) var(--ease-saida); }
+  .pill:hover { border-color: var(--borda-forte); }
   .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 999px;
           padding: 3px 10px; font-size: 13px; cursor: pointer; user-select: none; background: var(--fundo-cartao, transparent); }
   .pill input { position: absolute; opacity: 0; pointer-events: none; }
@@ -239,6 +277,8 @@
   .pg-linha .pg-prova { font-size: 13px; color: var(--texto-2); }
   .pg-linha q { font-style: italic; }
   .pg-linha .pg-orig { color: var(--texto-3); font-size: 12px; margin-left: 6px; }
+  .pg-prova a { color: var(--destaque-escuro); font-weight: 550; font-size: 12.5px; }
+  .pg-prova a:hover { color: var(--destaque); }
   .etiqueta-neutra { background: transparent; color: var(--texto-3); border: 1px dashed var(--borda);
                      border-radius: var(--raio); padding: 1px 9px; font-size: 12.5px; }
   @media (max-width: 640px) { .pg-linha { grid-template-columns: 1fr; } }
@@ -274,7 +314,8 @@
   .aviso {
     position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
     background: #1f2523; color: #fff; border-radius: 8px; padding: 10px 10px 10px 16px;
-    display: flex; align-items: center; gap: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2);
+    display: flex; align-items: center; gap: 14px; box-shadow: var(--sombra-suspenso);
+    animation: aviso-entra 260ms var(--ease-chegada);
     max-width: calc(100vw - 32px); z-index: 30; font-size: 14px;
   }
   .aviso .btn { background: transparent; color: #9fe3d6; border-color: #4b5a55; min-height: 34px; }
@@ -290,7 +331,7 @@
       position: fixed; inset: 0 auto 0 0; width: min(340px, 88vw); max-height: none; height: 100%;
       border-radius: 0; z-index: 25; transform: translateX(-105%); transition: transform .2s ease;
       padding: calc(16px + env(safe-area-inset-top, 0px)) var(--sp-4) var(--sp-4); overflow: auto; margin: 0 !important;
-      background: var(--superficie); box-shadow: 4px 0 24px rgba(22,24,29,.14);
+      background: var(--superficie); box-shadow: var(--sombra-gaveta);
     }
     aside.filtros.aberta { transform: none; }
     .veu.aberto { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
@@ -334,7 +375,14 @@
   .ficha-aba .t b { font-size: 15px; color: var(--texto); }
   .ficha-aba .t small { font-size: 12.5px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ficha-aba .t small.bom { color: var(--sucesso); } .ficha-aba .t small.ruim { color: var(--erro); } .ficha-aba .t small.atencao { color: var(--alerta); }
-  .ficha-aba[aria-selected="true"] { border-bottom-color: var(--destaque); background: var(--destaque-claro); }
+  .ficha-abas { position: relative; }
+  .ficha-aba { transition: background-color var(--t-camada) var(--ease-saida), color var(--t-camada) var(--ease-saida); }
+  .ficha-aba .n { transition: background-color var(--t-camada) var(--ease-saida), border-color var(--t-camada) var(--ease-saida), color var(--t-camada) var(--ease-saida); }
+  .ficha-aba[aria-selected="true"] { background: var(--destaque-claro); }
+  /* sublinhado da etapa ativa: um só, que desliza de uma etapa para a outra */
+  .fa-indicador { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--destaque); pointer-events: none;
+                  transform-origin: left; }
+  .fa-indicador.pronto { transition: transform 320ms var(--ease-chegada), width 320ms var(--ease-chegada); }
   .ficha-aba[aria-selected="true"] .n { background: var(--destaque); border-color: var(--destaque); color: #fff; }
   .painel { background: var(--superficie); border: 1px solid var(--borda); border-top: 0; border-radius: 0 0 var(--raio) var(--raio); padding: var(--sp-6); }
   .proximo-passo { display: flex; justify-content: flex-end; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--borda); }
@@ -344,7 +392,7 @@
     position: fixed; top: 16px; right: 16px; z-index: 35; max-width: min(360px, calc(100vw - 32px));
     background: var(--destaque-claro); color: var(--destaque-escuro); border: 1px solid #c9d8d3;
     border-radius: 10px; padding: 10px 8px 10px 14px; display: flex; align-items: center; gap: 8px;
-    box-shadow: 0 6px 20px rgba(0,0,0,.14); font-size: 13.5px;
+    box-shadow: var(--sombra-suspenso); font-size: 13.5px;
   }
   .nudge-tour span { flex: 1; }
   .nudge-tour .btn { min-height: 30px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
@@ -358,7 +406,7 @@
   .fatos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .fato { background: #f5f7f4; border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
   .fato small { font-size: 12px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; }
-  .fato b { font-size: 19px; }
+  .fato b { font-size: 19px; font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .fato span { font-size: 12.5px; color: var(--texto-3); }
   .fato.aviso span { color: var(--alerta); font-weight: 600; }
   .alertas-ficha { margin-top: 12px; background: var(--alerta-fundo); color: var(--alerta); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
@@ -505,7 +553,7 @@
   .inv-check { padding: 0; overflow: hidden; }
   .inv-check .inv-cartao-cab { padding: 14px 16px 8px; margin: 0; }
   .inv-item { border-top: 1px solid var(--borda); outline: none; position: relative; }
-  .inv-item:focus-visible { box-shadow: inset 3px 0 0 var(--foco), inset 0 0 0 1px var(--foco); }
+  .inv-item:focus-visible { box-shadow: inset 0 0 0 2px var(--foco); }
   .inv-item-cab { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; }
   .inv-item-cab:hover { background: #f8f9f7; }
   .inv-item.aberto .inv-item-cab { background: #f8f9f7; }
@@ -620,7 +668,13 @@
   .leitor-folha { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
   .leitor-canvas { display: block; }
   .realce-pdf { position: absolute; background: rgba(255, 196, 0, .42); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none;
-                box-shadow: 0 0 0 1px rgba(214, 160, 0, .35); }
+                box-shadow: 0 0 0 1px rgba(214, 160, 0, .35);
+                animation: marca-texto 420ms var(--ease-chegada) both; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
+  /* o trecho citado é "passado" como marca-texto, da esquerda para a direita, linha a linha */
+  @keyframes marca-texto { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  /* número da simulação que mudou: conta até o valor novo e acende por um instante */
+  @keyframes numero-acende { from { background-color: var(--destaque-claro); } to { background-color: transparent; } }
+  .num-mudou { animation: numero-acende 800ms ease-out; border-radius: 4px; }
   .leitor-vazio { color: #c4cbc6; text-align: center; margin: 18vh auto 0; max-width: 300px; font-size: 14px; line-height: 1.6; }
   .leitor-vazio b { display: block; color: #fff; font-size: 15px; margin-bottom: 6px; }
   .leitor-carregando { color: #c4cbc6; text-align: center; margin-top: 40px; font-size: 14px; }
@@ -651,8 +705,25 @@
   .revisao { position: fixed; inset: 0; z-index: 50; background: rgba(20, 26, 23, .55); display: grid; place-items: center;
              padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); animation: rv-entra .15s ease-out; }
   @keyframes rv-entra { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes painel-entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  /* entrada em cascata: lista e ficha chegam em sequência curta (máx. ~280ms de atraso no total) */
+  @keyframes entra-suave { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+  .entra-cascata { animation: entra-suave 340ms var(--ease-chegada) both; animation-delay: calc(var(--i, 0) * 35ms); }
+  /* contador do funil que mudou: o número novo desce para o lugar e acende no índigo por um instante */
+  @keyframes conta-muda { 0% { opacity: 0; translate: 0 -7px; color: var(--destaque); } 55% { opacity: 1; translate: 0 0; color: var(--destaque); } 100% { color: inherit; } }
+  .contagem.mudou { animation: conta-muda 520ms var(--ease-chegada); }
+  /* pill marcado: um toque suave confirma o clique */
+  @keyframes toque { 0% { scale: 1; } 40% { scale: 1.06; } 100% { scale: 1; } }
+  .pill.toque { animation: toque 240ms var(--ease-chegada); }
+  /* checklist: a linha confirma o que foi registrado com um lampejo verde que se dissolve */
+  @keyframes lampejo { from { background-color: var(--sucesso-claro); } to { background-color: transparent; } }
+  .inv-item.confirmado { animation: lampejo 900ms ease-out; }
+  /* aviso de desfazer: sobe ao entrar, desce ao sair */
+  @keyframes aviso-entra { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes aviso-sai { to { opacity: 0; translate: 0 10px; } }
+  .aviso.saindo { animation: aviso-sai 160ms cubic-bezier(.4, 0, 1, 1) forwards; }
   .rv-janela { background: var(--superficie); border-radius: 16px; width: min(800px, 100%); max-height: 100%; display: flex; flex-direction: column;
-               box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden; }
+               box-shadow: var(--sombra-dialogo); overflow: hidden; animation: painel-entra var(--t-camada) var(--ease-saida); }
   .rv-cab { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--borda); }
   .rv-passo { font-size: 13px; color: var(--texto-2); white-space: nowrap; }
   .rv-pontos { display: flex; gap: 4px; flex: 1; }
@@ -887,7 +958,7 @@
     .tour-balao:not(.centro) { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); top: auto !important; width: auto; }
     .btn-tour { margin-left: 0; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation: none !important; } }
 
   /* casca institucional (brief do Claude web, 24/11): sidebar escura + cabeçalho editorial */
   .app-shell { display: flex; align-items: flex-start; min-height: 100vh; }
@@ -900,10 +971,11 @@
                  color: var(--bronze-claro); width: 30px; height: 30px; display: grid; place-items: center; flex: none; border-radius: 2px; }
   .marca-nome { font-family: var(--serifa); font-size: 13px; font-weight: 500; line-height: 1.25; letter-spacing: .01em; }
   .nav-rotulo { display: block; font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase;
-                color: var(--sidebar-texto-2); opacity: .6; margin-bottom: 10px; }
+                color: var(--sidebar-texto-2); margin-bottom: 10px; }
   .nav-app { display: flex; flex-direction: column; gap: 1px; }
   .nav-item { font-size: 13px; padding: 7px 0 7px 11px; border-left: 2px solid transparent; color: var(--sidebar-texto-2);
               display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .nav-item { transition: color var(--t-toque) var(--ease-saida), border-color var(--t-toque) var(--ease-saida); }
   .nav-item:hover { color: var(--sidebar-texto); }
   .nav-item .icone { color: var(--sidebar-texto-2); }
   .nav-item[aria-current="page"] { border-left-color: var(--bronze); color: var(--sidebar-texto); font-weight: 600; }
@@ -916,9 +988,6 @@
 
   .topo { border-top: 2px solid var(--bronze); }
   .topo-editorial { display: block; }
-  .eyebrow { display: block; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
-             color: var(--bronze-escuro); margin-bottom: 12px; position: relative; padding-left: 20px; }
-  .eyebrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; background: var(--bronze); }
   .topo-titulo-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; }
   .topo-editorial h1 { font-family: var(--serifa); font-size: 34px; font-weight: 500; letter-spacing: -.015em; margin: 0; }
   .botoes-topo { display: flex; gap: 8px; flex: none; }
@@ -967,7 +1036,8 @@
   .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
   /* clique no card inteiro já analisa (achado 25/11): precisa parecer clicável */
   .cartao.clicavel { cursor: pointer; }
-  .cartao.clicavel:hover { background: var(--borda); }
+  /* hover suave (DESIGN.md "Sopro"): a folha clareia e levanta de leve, em vez do bege pesado de antes */
+  @media (hover: hover) { .cartao.clicavel:hover { background: #fff; } }
   .icone { display: inline-flex; width: 15px; height: 15px; vertical-align: -2px; flex: none; }
   .icone svg { width: 100%; height: 100%; }
   .ct-identidade { grid-column: 1; display: grid; gap: 4px; }
@@ -1012,6 +1082,13 @@
     grid-column: 1 / -1;
   }
 
+  /* faixa intermediária (com a barra lateral): os 4 valores não cabiam ao lado da identidade e as ações
+     transbordavam o cartão (achado 03/12: "Depois" em x=1022 numa tela de 1000px) */
+  @media (min-width: 761px) and (max-width: 1250px) {
+    .cartao { grid-template-columns: minmax(0, 1fr) 168px; }
+    .ct-pontos { grid-column: 1; grid-row: 2; border-left: 0; padding-left: 0; }
+    .cartao .acoes { grid-column: 2; grid-row: 1 / span 2; }
+  }
   @media (max-width: 760px) {
     .cartao { grid-template-columns: minmax(0, 1fr); }
     /* empilhado embaixo da identidade, não ao lado — a divisória esquerda não faz sentido aqui (achado 25/11-d) */
@@ -1020,10 +1097,21 @@
   }
 
   @media (max-width: 980px) {
-    .app-shell { flex-direction: column; }
-    .sidebar-app { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; padding: 14px 20px; }
+    .app-shell { flex-direction: column; align-items: stretch; }
+    .app-principal { width: 100%; }
+    .sidebar-app { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; padding: 12px 16px; gap: 16px; }
     .marca-app { margin-bottom: 0; }
-    .nav-app { flex-direction: row; margin-left: 24px; }
+    .nav-rotulo { display: none; }
+    .nav-app { flex-direction: row; margin-left: auto; gap: 4px; }
+    .nav-item { border-left: 0; border-bottom: 2px solid transparent; padding: 6px 8px; }
+    .nav-item[aria-current="page"] { border-bottom-color: var(--bronze); }
+    .botoes-topo { flex: 1 1 auto; flex-wrap: wrap; }
+  }
+  @media (max-width: 640px) {
+    /* funil em 2x2 no celular: as 4 abas com 64px de respiro fixo não cabiam em 390px */
+    .abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .aba { margin-right: 0; padding: 12px 0; }
+    .aba + .aba::before { display: none; }
     .sidebar-rodape { display: none; }
   }
 
@@ -1071,7 +1159,7 @@
       Triagem
     </a>
     <a class="nav-item" href="#/coletas" id="nav-coletas">
-      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.93-4"/><path d="M4 13a8 8 0 0 0 14.93 4"/><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/></svg></span>
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
       Coletas
     </a>
   </nav>
@@ -1084,7 +1172,6 @@
 <header class="topo">
   <div class="topo-interno">
     <div class="topo-editorial" id="topo-editorial">
-      <span class="eyebrow">Intelligence Desk</span>
       <div class="topo-titulo-linha">
         <h1>Fila de oportunidades</h1>
         <span class="botoes-topo">
@@ -1356,8 +1443,10 @@ function desenharTopo() {
       "aria-controls": "lista", tabindex: e.id === estado.estagio ? "0" : "-1",
       onclick: () => trocarAba(e.id) },
     el("span", { class: "rotulo", text: e.aba }),
-    el("span", { class: "contagem num", text: r ? r.por_estagio[e.id].toLocaleString("pt-BR") : "–" })));
+    el("span", { class: `contagem num${r && estado.contagens && estado.contagens[e.id] != null && estado.contagens[e.id] !== r.por_estagio[e.id] ? " mudou" : ""}`,
+                 text: r ? r.por_estagio[e.id].toLocaleString("pt-BR") : "–" })));
   $("abas").replaceChildren(...abas);
+  if (r) estado.contagens = { ...r.por_estagio };
 }
 function trocarAba(id) {
   if (id === estado.estagio) return;
@@ -1536,10 +1625,9 @@ async function triar(origem, im, para, nota) {
       return;
     }
     const vizinho = card.nextElementSibling || card.previousElementSibling;
-    card.classList.add("saindo");
-    const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduzido) await new Promise((res) => setTimeout(res, 140));
+    await carimbarERecolher(card, para);
     card.remove();
+    travarCliqueBreve(vizinho);
     mostrarAviso(`${ACAO_TEXTO[para]}: ${im.tipo || im.categoria} em ${im.cidade}`, novo);
     focarDepoisDeRemover(vizinho);
     await atualizarContagens(-1);
@@ -1548,6 +1636,43 @@ async function triar(origem, im, para, nota) {
     card.querySelectorAll("button, textarea").forEach((b) => (b.disabled = false));
     mostrarErro(e.message);
   }
+}
+/* Momento autoral da triagem: o cartão é carimbado (DEPOIS / DESCARTADO) e recolhe, e os de baixo
+   sobem em vez de pular. Movimento reduzido: o carimbo só aparece (opacidade) e o cartão some sem recolher. */
+const CARIMBO = { depois: "Depois", descartado: "Descartado" };
+const EASE_CHEGADA = "cubic-bezier(.16, 1, .3, 1)";
+const movimentoReduzido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function carimbarERecolher(card, para) {
+  const selo = el("span", { class: `carimbo ${para}`, "aria-hidden": "true", text: CARIMBO[para] || para });
+  card.append(selo);
+  const reduzido = movimentoReduzido();
+  const giro = getComputedStyle(selo).transform;               // a posição final vem do CSS (desktop ou celular)
+  try {
+    if (reduzido) {
+      selo.animate([{ opacity: 0 }, { opacity: .92 }], { duration: 120, easing: "linear", fill: "backwards" });
+      await card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: 280, easing: "linear" }).finished;
+      return;
+    }
+    await selo.animate([
+      { opacity: 0, transform: `${giro === "none" ? "" : giro} scale(1.7)`, filter: "blur(2px)" },
+      { opacity: .92, transform: `${giro === "none" ? "" : giro} scale(1)`, filter: "blur(0)" },
+    ], { duration: 180, easing: EASE_CHEGADA }).finished;
+    card.animate([{ transform: "translateY(0)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }],
+                 { duration: 120, easing: "ease-out" });                      // o "baque" do carimbo na folha
+    const cs = getComputedStyle(card), gap = parseFloat(getComputedStyle(card.parentElement).rowGap) || 0;
+    card.style.overflow = "hidden";
+    await card.animate([
+      { height: `${card.offsetHeight}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginBottom: "0px" },
+      { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", marginBottom: `${-gap}px` },
+    ], { duration: 200, delay: 140, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "backwards" }).finished;   // saída mais rápida que a chegada
+  } catch (e) { /* animação interrompida: segue e remove do mesmo jeito */ }
+}
+/* o cartão de baixo sobe e o mesmo botão para embaixo do ponteiro: um segundo clique rápido triaria o
+   imóvel errado. Por 350ms o cartão que acabou de chegar não aceita clique. */
+function travarCliqueBreve(card) {
+  if (!card) return;
+  card.style.pointerEvents = "none";
+  setTimeout(() => { card.style.pointerEvents = ""; }, 350);
 }
 function focarDepoisDeRemover(vizinho) {
   const alvo = vizinho && vizinho.querySelector(".acoes .btn");
@@ -1569,16 +1694,23 @@ function mostrarAviso(texto, imovel) {
   clearTimeout(timerAviso);
   ultimoAviso = imovel;
   const a = $("aviso"); a.classList.remove("erro");
+  a.classList.remove("saindo");
   $("aviso-texto").textContent = texto; $("aviso-desfazer").hidden = !imovel; a.hidden = false;
   timerAviso = setTimeout(esconderAviso, 5000);
 }
 function mostrarErro(texto) {
   clearTimeout(timerAviso); ultimoAviso = null;
-  const a = $("aviso"); a.classList.add("erro");
+  const a = $("aviso"); a.classList.add("erro"); a.classList.remove("saindo");
   $("aviso-texto").textContent = texto; $("aviso-desfazer").hidden = true; a.hidden = false;
   timerAviso = setTimeout(esconderAviso, 5000);
 }
-function esconderAviso() { $("aviso").hidden = true; ultimoAviso = null; }
+function esconderAviso() {
+  const a = $("aviso"); ultimoAviso = null;
+  if (a.hidden) return;
+  if (movimentoReduzido()) { a.hidden = true; return; }
+  a.classList.add("saindo");
+  a.addEventListener("animationend", () => { if (a.classList.contains("saindo")) { a.hidden = true; a.classList.remove("saindo"); } }, { once: true });
+}
 $("aviso-desfazer").addEventListener("click", desfazer);
 $("aviso").addEventListener("mouseenter", () => clearTimeout(timerAviso));
 $("aviso").addEventListener("mouseleave", () => { if (!$("aviso").hidden) timerAviso = setTimeout(esconderAviso, 4000); });
@@ -1664,6 +1796,7 @@ async function carregarLista() {
     } else {
       const faixas = faixasDesconto(r.itens);
       lista.replaceChildren(...r.itens.map((im) => cartao(im, faixas)));
+      cascata([...lista.children].slice(0, 8));
     }
     indiceFoco = -1;
     desenharPaginacao(r.pagina, r.paginas);
@@ -1680,6 +1813,13 @@ async function carregarLista() {
 }
 
 function aoMudarFiltro() { estado.pagina = 1; carregarLista(); }
+/* marca elementos para entrar em sequência; a classe sai no fim para não repetir em redesenhos */
+function cascata(els) {
+  els.forEach((e, i) => {
+    e.style.setProperty("--i", String(i)); e.classList.add("entra-cascata");
+    e.addEventListener("animationend", () => { e.classList.remove("entra-cascata"); e.style.removeProperty("--i"); }, { once: true });
+  });
+}
 let timerTexto = null;
 $("form-filtros").addEventListener("change", (ev) => { if (ev.target.type !== "search" && ev.target.inputMode !== "numeric" && ev.target.inputMode !== "decimal") aoMudarFiltro(); });
 function desenharCidades() {
@@ -1719,7 +1859,11 @@ function limparFiltros() {
   aoMudarFiltro();
 }
 $("limpar").addEventListener("click", limparFiltros);
-for (const c of PG_RAPIDO) $(`f-${c}`).addEventListener("change", () => { desenharFiltrosAtivos(); aoMudarFiltro(); });
+for (const c of PG_RAPIDO) $(`f-${c}`).addEventListener("change", (ev) => {
+  const pill = ev.target.closest(".pill");
+  pill.classList.remove("toque"); void pill.offsetWidth; pill.classList.add("toque");
+  desenharFiltrosAtivos(); aoMudarFiltro();
+});
 function contarPagamento(pg) {     // quantos imóveis ativos a fonte diz aceitar cada forma (cobertura honesta)
   for (const c of PG_RAPIDO) $(`n-${c}`).textContent = ((pg || {})[c] || {}).permitido ? ((pg[c].permitido).toLocaleString("pt-BR")) : "0";
 }
@@ -1839,7 +1983,7 @@ function proximo(aba, texto) {
 }
 
 async function abrirFicha(id) {
-  if (fichaEstado.id !== id) fichaEstado.aba = fichaEstado.abaForcada || "imovel";
+  if (fichaEstado.id !== id) { fichaEstado.aba = fichaEstado.abaForcada || "imovel"; fichaEstado.animarEntrada = true; fichaEstado.numerosSim = null; }
   fichaEstado.abaForcada = null;
   fichaEstado.id = id; fichaEstado.ultimo = null; fichaEstado.decisaoRegistrada = null;
   const vista = $("vista-ficha");
@@ -1872,6 +2016,9 @@ function desenharFicha(d) {
       onclick: () => abaFicha(a.id) },
       el("span", { class: "n num", text: String(i + 1) }),
       el("span", { class: "t" }, el("b", { text: a.titulo }), el("small", { id: `fa-st-${a.id}` })))));
+  abas.append(el("span", { class: "fa-indicador", id: "fa-indicador", "aria-hidden": "true" }));
+  // as abas mudam de largura quando o leitor de PDF abre (ficha larga) ou a janela muda: o sublinhado acompanha
+  new ResizeObserver(() => moverIndicador(fichaEstado.aba)).observe(abas);
   abas.addEventListener("keydown", (ev) => {
     const i = ABAS_FICHA.findIndex((a) => a.id === fichaEstado.aba), passo = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
     if (passo) { ev.preventDefault(); const n = ABAS_FICHA[(i + passo + 4) % 4].id; abaFicha(n); $(`fa-${n}`).focus(); }
@@ -1879,11 +2026,23 @@ function desenharFicha(d) {
   const paineis = [painelImovel(d), painelInvestigar(d), painelSimular(d), painelDecidir(d)];
   $("vista-ficha").replaceChildren(barraFicha(d), el("a", { class: "voltar", href: "#/", text: "← Voltar para a triagem" }), topo, abas, ...paineis);
   abaFicha(fichaEstado.aba);
+  if (fichaEstado.animarEntrada) {
+    fichaEstado.animarEntrada = false;
+    const painel = $(`painel-${fichaEstado.aba}`);
+    cascata([topo, abas, ...(painel ? [...painel.querySelectorAll(":scope > *")].slice(0, 5) : [])]);
+  }
   ligarBarraFicha();
   atualizarStatusAbas();
   simularAgora();
 }
+function moverIndicador(id) {
+  const ind = $("fa-indicador"), b = $(`fa-${id}`); if (!ind || !b) return;
+  ind.style.width = `${b.offsetWidth}px`;
+  ind.style.transform = `translateX(${b.offsetLeft}px)`;
+  if (!ind.classList.contains("pronto")) requestAnimationFrame(() => ind.classList.add("pronto"));   // 1ª vez: sem deslizar
+}
 function abaFicha(id, rolar) {
+  const trocou = fichaEstado.aba !== id && !!$(`painel-${id}`) && $(`painel-${id}`).hidden;
   fichaEstado.aba = id;
   for (const a of ABAS_FICHA) {
     const sel = a.id === id;
@@ -1892,6 +2051,12 @@ function abaFicha(id, rolar) {
     $(`painel-${a.id}`).hidden = !sel;
   }
   if (id === "decidir") atualizarDecidir();
+  moverIndicador(id);
+  if (trocou) {                // continuidade: o conteúdo novo chega, não aparece de estalo
+    $(`painel-${id}`).animate(movimentoReduzido() ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+      { duration: 180, easing: EASE_CHEGADA });
+  }
   $("vista-ficha").classList.toggle("larga", id === "investigar" && !!leitor.aberto);
   document.querySelectorAll(".ff-passos button").forEach((b) => b.toggleAttribute("aria-current", false) || (b.dataset.aba === id && b.setAttribute("aria-current", "step")));
   if (rolar) $("ficha-abas").scrollIntoView({ block: "start", behavior: "smooth" });
@@ -2300,6 +2465,7 @@ function linhaItem(d, it) {
       const novo = r.investigacao.find((x) => x.item === it.item);
       salvo.textContent = `salvo em ${dataHoraBR(novo.quando)}`;
       desenharEstado(); atualizarProgresso();
+      if (status !== "pendente") { item.classList.remove("confirmado"); void item.offsetWidth; item.classList.add("confirmado"); }
     } catch (e) { salvo.textContent = "não salvo"; mostrarErro(e.message); }
   }
   nota.addEventListener("change", () => salvar(atual.status, nota.value.trim()));
@@ -2557,7 +2723,8 @@ async function desenharPagina(pdf, n, seq) {
     const achou = await destacar(page, viewport, folha, a.trecho, lib);
     if (achou) {
       const m = folha.querySelector(".realce-pdf");
-      if (m) { corpo.scrollTop = Math.max(0, m.offsetTop - 60); corpo.scrollLeft = Math.max(0, m.offsetLeft - 40); }
+      if (m) corpo.scrollTo({ top: Math.max(0, m.offsetTop - 60), left: Math.max(0, m.offsetLeft - 40),
+                              behavior: movimentoReduzido() ? "auto" : "smooth" });
     } else if (a.transcrito && !balao.querySelector("small")) {
       balao.append(el("small", { text: "PDF escaneado: o trecho vem da transcrição e não dá para marcá-lo na imagem." }));
     }
@@ -2565,14 +2732,19 @@ async function desenharPagina(pdf, n, seq) {
     balao.hidden = true;                              // em outra página, o balão do trecho não se aplica
   }
 }
+let realceJaPassado = "";   // o marca-texto só passa na 1ª vez; redesenho (zoom, janela) mostra o realce pronto
 async function destacar(page, viewport, folha, trecho, lib) {
   const rets = await retangulosTrecho(page, viewport, trecho, lib);
   if (!rets) return false;
-  for (const r of rets) {
+  const chave = `${page.pageNumber}|${trecho}`, repetido = chave === realceJaPassado;
+  realceJaPassado = chave;
+  rets.forEach((r, i) => {
     const m = el("div", { class: "realce-pdf" });
     Object.assign(m.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    m.style.setProperty("--i", String(Math.min(i, 8)));
+    if (repetido) m.style.animation = "none";
     folha.append(m);
-  }
+  });
   return true;
 }
 async function retangulosTrecho(page, viewport, trecho, lib) {
@@ -3147,6 +3319,25 @@ function desenharResultado(r) {
     linha(perda ? "−" : "=", perda ? "Prejuízo" : "Sobra", v.lucro, "total")].filter(Boolean);
   partes.push(el("details", { class: "ver-conta" }, el("summary", { text: "Ver a conta" }), el("ul", {}, extrato)));
   alvo.replaceChildren(...partes);
+  const antes = fichaEstado.numerosSim || {};
+  const agora = { lucro: v.lucro, lance: r.lance_maximo };
+  contarAte(alvo.querySelector(".lucro b"), antes.lucro, agora.lucro);
+  contarAte(alvo.querySelector(".pode-dar b.num"), antes.lance, agora.lance);
+  fichaEstado.numerosSim = agora;
+}
+/* conta do valor anterior até o novo (380ms, desacelerando) e acende o número; sem anterior, só mostra */
+function contarAte(elemento, de, para) {
+  if (!elemento || para == null || de == null || de === para) return;
+  elemento.classList.remove("num-mudou"); void elemento.offsetWidth; elemento.classList.add("num-mudou");
+  if (movimentoReduzido()) return;
+  const t0 = performance.now(), dur = 380, final = elemento.textContent;
+  const passo = (t) => {
+    if (!elemento.isConnected) return;
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    elemento.textContent = k < 1 ? rs(de + (para - de) * e) : final;
+    if (k < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
 }
 async function salvarSimulacao(ev) {
   const p = lerPremissas(); if (!p) { mostrarErro("Corrija os campos em vermelho antes de salvar."); return; }

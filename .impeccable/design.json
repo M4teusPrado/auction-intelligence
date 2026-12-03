@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00-03:00",
+  "title": "Design System: Auction Intelligence",
+  "extensions": {
+    "colorMeta": {
+      "papel-registro": { "role": "neutral", "displayName": "Papel de registro", "canonical": "#F3F0E8" },
+      "folha-limpa": { "role": "neutral", "displayName": "Folha limpa", "canonical": "#FBFAF6" },
+      "indigo-selo": { "role": "primary", "displayName": "Índigo selo", "canonical": "#3A4270", "tonalRamp": ["#151830", "#22274a", "#2C3357", "#3A4270", "#5a6292", "#8b91b6", "#c3c7dc", "#E3E5EF"] },
+      "bronze-lacre": { "role": "secondary", "displayName": "Bronze lacre", "canonical": "#8C6A4A", "tonalRamp": ["#33261a", "#4f3b29", "#6B4F36", "#8C6A4A", "#a88a6d", "#c5ad96", "#e0d2c3", "#F1E7DA"] },
+      "verde-deferido": { "role": "tertiary", "displayName": "Verde deferido", "canonical": "#12724A", "tonalRamp": ["#05291a", "#083f28", "#0C5A39", "#12724A", "#3e9a6f", "#7FD1A8", "#b9e3cb", "#DCEEE3"] },
+      "ambar-ressalva": { "role": "tertiary", "displayName": "Âmbar ressalva", "canonical": "#7A4B00" },
+      "vermelho-indeferido": { "role": "tertiary", "displayName": "Vermelho indeferido", "canonical": "#C23B2B" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display (Newsreader)", "purpose": "Editorial page titles and brand marks only." },
+      "numeral": { "displayName": "Numeral (JetBrains Mono)", "purpose": "Every price, area, count, date and document number." }
+    },
+    "shadows": [
+      { "name": "sopro", "value": "0 1px 2px rgba(22,24,29,.04), 0 2px 8px rgba(22,24,29,.04)", "purpose": "Soft hover lift for cards and selected sheets (direction)." },
+      { "name": "suspenso", "value": "0 10px 28px rgba(22,24,29,.12)", "purpose": "Dropdown panels and popovers." },
+      { "name": "gaveta", "value": "4px 0 24px rgba(22,24,29,.14)", "purpose": "Mobile filter drawer." },
+      { "name": "dialogo", "value": "0 20px 60px rgba(22,24,29,.18)", "purpose": "Review dialog and modal layers (softened target)." }
+    ],
+    "motion": [
+      { "name": "toque", "value": "140ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Colour and background changes on hover/press." },
+      { "name": "camada", "value": "200ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Drawers, dropdowns, panels entering." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "640px" },
+      { "name": "leitor-lado-a-lado", "value": "1100px" }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The one seal per screen: Analisar, Próximo.",
+      "html": "<button class=\"ds-btn-primario\">Analisar →</button>",
+      "css": ".ds-btn-primario{background:var(--destaque,#3A4270);color:#FBFAF6;border:1px solid var(--destaque,#3A4270);padding:8px 14px;min-height:38px;border-radius:6px;font:550 14px Inter,system-ui,sans-serif;cursor:pointer;transition:background 140ms cubic-bezier(.2,0,0,1),transform 140ms}.ds-btn-primario:hover{background:#2C3357}.ds-btn-primario:active{transform:translateY(1px)}.ds-btn-primario:focus-visible{outline:3px solid #3A4270;outline-offset:2px}" },
+    { "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary", "description": "Every non-decisive action.",
+      "html": "<button class=\"ds-btn\">Depois</button>",
+      "css": ".ds-btn{background:#FBFAF6;color:#16181D;border:1px solid #C9C2B0;padding:8px 14px;min-height:38px;border-radius:6px;font:550 14px Inter,system-ui,sans-serif;cursor:pointer;transition:background 140ms}.ds-btn:hover{background:#f0f2ef}.ds-btn:focus-visible{outline:3px solid #3A4270;outline-offset:2px}" },
+    { "name": "Field", "kind": "input", "refersTo": "field", "description": "Search and filter fields.",
+      "html": "<input class=\"ds-campo\" placeholder=\"Buscar por matrícula, nº do imóvel…\">",
+      "css": ".ds-campo{width:280px;background:#FBFAF6;border:1px solid #C9C2B0;border-radius:6px;padding:8px 10px;font:15px Inter,system-ui,sans-serif;color:#16181D}.ds-campo:focus-visible{outline:3px solid #3A4270;outline-offset:0}" },
+    { "name": "Payment Filter Pill", "kind": "chip", "refersTo": "pill-filtro", "description": "Quick 'Aceita' filters with honest counts.",
+      "html": "<label class=\"ds-pill\"><input type=\"checkbox\" checked> Financiamento <span>62</span></label>",
+      "css": ".ds-pill{display:inline-flex;gap:6px;align-items:center;border:1px solid #E2DDD0;border-radius:999px;padding:3px 10px;font:13px Inter,system-ui,sans-serif;cursor:pointer;background:#FBFAF6;transition:background 140ms}.ds-pill input{position:absolute;opacity:0}.ds-pill span{color:#6B6F77;font-size:11.5px}.ds-pill:has(input:checked){background:#DCEEE3;border-color:#12724A;color:#0C5A39;font-weight:600}" },
+    { "name": "Verdict Chips", "kind": "chip", "refersTo": "chip-ok", "description": "Facts about the property: favourable, caveat, not informed.",
+      "html": "<span class=\"ds-ok\">✓ Financiamento</span> <span class=\"ds-alerta\">Só à vista</span> <span class=\"ds-neutra\">Não informado</span>",
+      "css": ".ds-ok,.ds-alerta,.ds-neutra{display:inline-block;border-radius:3px;padding:1px 9px;font:550 12.5px Inter,system-ui,sans-serif}.ds-ok{background:#DCEEE3;color:#0C5A39;border:1px solid #12724A}.ds-alerta{background:#FFF0C2;color:#7A4B00;border:1px solid #E8B93A}.ds-neutra{color:#6B6F77;border:1px dashed #E2DDD0}" },
+    { "name": "Property Card", "kind": "card", "refersTo": "card", "description": "A sheet on the registry page; left rule encodes discount.",
+      "html": "<article class=\"ds-cartao\"><div class=\"ds-cat\">CASA · Portal Zuk</div><div class=\"ds-local\">São Paulo · Sacomã</div><div class=\"ds-preco\">R$ 198.120</div></article>",
+      "css": ".ds-cartao{background:#FBFAF6;border:1px solid #E2DDD0;border-left:4px solid #7FD1A8;border-radius:3px;padding:12px 16px;display:grid;gap:6px;width:320px;transition:box-shadow 200ms cubic-bezier(.2,0,0,1)}.ds-cartao:hover{box-shadow:0 1px 2px rgba(22,24,29,.04),0 2px 8px rgba(22,24,29,.04)}.ds-cat{font:650 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#44484F}.ds-local{font:600 15.5px Inter,system-ui,sans-serif}.ds-preco{font:800 32px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;font-variant-numeric:tabular-nums}" },
+    { "name": "Proof Block", "kind": "custom", "description": "Signature: condition + verdict + original excerpt + source link.",
+      "html": "<div class=\"ds-prova\"><b>Financiamento bancário</b><span class=\"ds-ok\">Permitido</span><q>À vista ou Crédito Imobiliário (sujeito à análise)</q><small>anúncio · <a href=\"#\">ver ↗</a></small></div>",
+      "css": ".ds-prova{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font:14px Inter,system-ui,sans-serif;max-width:560px}.ds-prova .ds-ok{grid-column:1;justify-self:start;background:#DCEEE3;color:#0C5A39;border:1px solid #12724A;border-radius:3px;padding:1px 9px;font-size:12.5px}.ds-prova q{grid-column:2;grid-row:1/3;font-style:italic;color:#44484F}.ds-prova small{grid-column:2;color:#6B6F77}" }
+  ],
+  "narrative": {
+    "northStar": "Cartório moderno",
+    "overview": "The system takes the seriousness of a property registry office (matrícula, carimbo, a signature that vouches for every line) and translates it into a fast, quiet screen. Warm paper backgrounds, ink-coloured text and rulings that look like ledger lines carry the registry's authority. An indigo \"selo\" (seal) marks the one decision on each screen, and bronze is kept for the seal of the brand itself. Every number is set in a typewriter-like mono, because in a registry, figures are copied exactly, never approximated.",
+    "keyCharacteristics": ["Warm paper, ink and ledger lines, never stark white on grey.", "One indigo seal per screen for the main decision. Green means \"deferido\" (favourable or confirmed), amber means \"ressalva\" (caveat), red means \"indeferido\".", "Numbers in tabular mono. Editorial page titles in Newsreader serif. Everything else in Inter.", "Nearly square sheets (3px), softer controls (6px), round filter pills.", "Soft, short, purposeful motion and barely-there shadows, with depth carried mainly by layers of paper and lines."],
+    "rules": [
+      { "name": "The Verdict Rule", "body": "Colour carries meaning, not mood. Green, amber and red only appear when they state a verdict about the property or the data. Indigo only appears on the main decision and on focus.", "section": "colors" },
+      { "name": "The One Seal Rule", "body": "Each screen has at most one filled indigo button. Everything else is secondary, text or a pill.", "section": "colors" },
+      { "name": "The Copied Figure Rule", "body": "Any money, area, date, count or document number is set in tabular mono. Prose is never mono, and figures are never serif.", "section": "typography" },
+      { "name": "The Paper-First Rule", "body": "A resting surface gets a border, not a shadow. A shadow appears only when something floats above the page or responds to the pointer, and it should never be heavier than Suspenso.", "section": "elevation" }
+    ],
+    "dos": ["Do put the proof (excerpt, page, source, date) next to every fact, and mark everything else as hypothesis or \"não informado\".", "Do set every figure in tabular JetBrains Mono.", "Do keep one indigo-filled action per screen.", "Do use the soft Sopro shadow and 120–200ms ease-out transitions for new interactions, and respect `prefers-reduced-motion`.", "Do keep warm paper (papel-registro) as the page and folha-limpa as the sheet."],
+    "donts": ["Don't use green, amber or red for decoration. They are verdicts.", "Don't use bronze on buttons or actions. It is the brand's seal.", "Don't use heavy shadows (opacity above .14) on resting or near-resting elements.", "Don't render the literal text \"null\", empty boxes or placeholder \"cartões fantasma\". When there is no data, say what is missing.", "Don't add a dark theme without a decision. The system is light-only today (`color-scheme: light`)."]
+  }
+}
