@@ -197,7 +197,8 @@
   .cartao { content-visibility: auto; contain-intrinsic-size: 0 320px;
             transition: opacity .14s ease, transform .14s ease, box-shadow var(--t-camada) var(--ease-saida),
                         border-color var(--t-camada) var(--ease-saida), background-color var(--t-camada) var(--ease-saida); }
-  @media (hover: hover) { .cartao:hover { box-shadow: var(--sombra-sopro); border-color: var(--borda-forte); } }
+  /* a sombra Sopro já é o repouso do card (ver bloco "card de verdade" abaixo); no hover só a borda escurece */
+  @media (hover: hover) { .cartao:hover { border-color: var(--borda-forte); } }
   .cartao.saindo { opacity: 0; transform: scale(.97); }
   /* carimbo do cartório: aparece só depois que o servidor registrou a decisão (DESIGN.md "Cartório moderno") */
   .cartao { position: relative; }
@@ -223,13 +224,6 @@
 
   .cartao.foco-teclado { outline: 2px solid var(--destaque); outline-offset: 2px; }
 
-  .cartao {
-    background: var(--superficie); border: 1px solid var(--borda); border-left: 4px solid transparent;
-    border-radius: var(--raio); padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2);
-  }
-  .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
-  .cartao.desc-2 { border-left-color: var(--l-desc2-fundo); }
-  .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
   /* fonte+id ficava "flutuando" encostada na borda direita da coluna (que pode ficar bem larga),
      parecendo pertencer ao bloco financeiro em vez de à identidade do imóvel (achado 25/11-c) */
   .cartao-topo { display: flex; justify-content: flex-start; gap: 10px; align-items: baseline; flex-wrap: wrap; }
@@ -1025,9 +1019,13 @@
   /* sem cor de destaque no número: a aba ativa já se distingue pelo rótulo + sublinhado (achado 25/11) */
   .aba[aria-selected="true"] .contagem { color: var(--texto-2); }
 
-  /* listagem: superfície plana com hairline, sem card-com-sombra (brief 24/11) */
+  /* listagem: card de verdade, não linha de tabela — a superfície plana do brief 24/11 e o raio
+     institucional de 3px ainda liam como planilha; raio maior e sombra em repouso resolveram no
+     brainstorm com o João (variante "A", 01/12). Foge do raio padrão (--raio, 3px) e da regra
+     Paper-First (sombra só no hover) de propósito, só para este componente. */
   .cartao {
-    border: 0; border-bottom: 1px solid var(--borda); border-left: 3px solid transparent; border-radius: 0; padding: 18px 17px;
+    background: var(--superficie); border: 1px solid var(--borda); border-left: 4px solid transparent;
+    border-radius: 10px; box-shadow: var(--sombra-sopro); padding: var(--sp-3) var(--sp-4);
     display: grid; grid-template-columns: minmax(230px, 340px) 1fr 168px; column-gap: 28px; row-gap: 10px; align-items: start;
   }
   /* desconto reaparece como sinal real na própria linha, não só no selo (v3 25/11) */
@@ -1036,7 +1034,7 @@
   .cartao.desc-3 { border-left-color: var(--l-desc3-fundo); }
   /* clique no card inteiro já analisa (achado 25/11): precisa parecer clicável */
   .cartao.clicavel { cursor: pointer; }
-  /* hover suave (DESIGN.md "Sopro"): a folha clareia e levanta de leve, em vez do bege pesado de antes */
+  /* hover suave: a folha clareia de leve e a borda escurece (a sombra Sopro já está em repouso) */
   @media (hover: hover) { .cartao.clicavel:hover { background: #fff; } }
   .icone { display: inline-flex; width: 15px; height: 15px; vertical-align: -2px; flex: none; }
   .icone svg { width: 100%; height: 100%; }
@@ -1047,11 +1045,11 @@
   /* align-items:stretch (não flex-start): as colunas têm alturas diferentes (preço tem legenda, área às vezes
      tem 2 linhas) — com flex-start a divisória parava na altura do próprio conteúdo e ficava curta e torta (achado 25/11-c) */
   /* identidade tinha largura 1fr (crescia sem limite em telas largas, abrindo um vão enorme até o preço, sem
-     nenhuma barra ali); agora quem cresce é este bloco — e ganha sua própria divisória, igual às internas (achado 25/11-d) */
-  .ct-pontos { grid-column: 2; display: flex; align-items: stretch; gap: 22px;
-               border-left: 1px solid var(--borda-forte); padding-left: 22px; }
+     nenhuma barra ali); agora quem cresce é este bloco (achado 25/11-d). As divisórias verticais entre
+     identidade/pontos/ações saíram no brainstorm 01/12: dentro de um card de verdade liam como colunas de
+     planilha; o espaço (28px) já agrupa sem precisar de linha. */
+  .ct-pontos { grid-column: 2; display: flex; align-items: stretch; gap: 28px; }
   .pt { display: flex; flex-direction: column; gap: 4px; flex: 1 1 92px; min-width: 92px; }
-  .pt + .pt { border-left: 1px solid var(--borda-forte); padding-left: 22px; }
   .pt .rotulo-ponto { font-size: 11px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
   .pt .valor { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 650; color: var(--texto);
                display: flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -1074,8 +1072,7 @@
   .pt-desconto .valor.tier-acima { color: var(--erro); }
   /* operacional, não financeiro: peso mais leve que preço/desconto de propósito (brief 25/11) */
   .pt-praca .valor { font-size: 14px; font-weight: 500; color: var(--texto-2); }
-  .cartao .acoes { grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0;
-                   border-left: 1px solid var(--borda-forte); padding-left: 22px; }
+  .cartao .acoes { grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0; }
   .cartao .acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .cartao .acoes .btn-seguir { min-width: 0; }
   .cartao .alertas, .cartao .nota-triagem {
@@ -1086,14 +1083,14 @@
      transbordavam o cartão (achado 03/12: "Depois" em x=1022 numa tela de 1000px) */
   @media (min-width: 761px) and (max-width: 1250px) {
     .cartao { grid-template-columns: minmax(0, 1fr) 168px; }
-    .ct-pontos { grid-column: 1; grid-row: 2; border-left: 0; padding-left: 0; }
+    .ct-pontos { grid-column: 1; grid-row: 2; }
     .cartao .acoes { grid-column: 2; grid-row: 1 / span 2; }
   }
   @media (max-width: 760px) {
     .cartao { grid-template-columns: minmax(0, 1fr); }
-    /* empilhado embaixo da identidade, não ao lado — a divisória esquerda não faz sentido aqui (achado 25/11-d) */
-    .ct-pontos { grid-column: 1; flex-wrap: wrap; row-gap: 12px; border-left: 0; padding-left: 0; }
-    .cartao .acoes { grid-column: 1; flex-direction: row; border-left: 0; padding-left: 0; }
+    /* empilhado embaixo da identidade, não ao lado (achado 25/11-d) */
+    .ct-pontos { grid-column: 1; flex-wrap: wrap; row-gap: 12px; }
+    .cartao .acoes { grid-column: 1; flex-direction: row; }
   }
 
   @media (max-width: 980px) {
