@@ -253,6 +253,20 @@ Soft, short and always meaningful. Arrivals decelerate (`cubic-bezier(.16, 1, .3
 - **Marca-texto:** a cited excerpt in the PDF reader is swept in left to right, segment by segment (420ms each, 60ms apart), after a smooth scroll to it. A redraw (zoom or resize) shows it already marked.
 - **Simulation figures:** profit and maximum bid count from the previous value to the new one (380ms, decelerating) and glow indigo-selo-claro for a moment. Figures with no previous value simply appear.
 
+### Data visuals (real data only)
+Every visual is drawn from a fact the base already holds; none is decoration. No photos (the collection does not keep them), so the type icon is the card's visual anchor.
+- **Portal marks:** each source's real favicon (downloaded once, embedded as data URI), 14px with 3px corners, next to the source name in cards, the Fonte filter and Coletas. Never redrawn.
+- **Type tile:** 40px rounded square with a line icon per category, tinted from the system families (indigo apartamento, bronze casa, verde terreno/rural, âmbar comercial, neutral outros).
+- **Coverage strip:** under the Fila title, unique properties per portal as one proportional bar plus a legend with marks, counts and shares, and the number of grouped repeats.
+- **Payment strip / tiles:** Financiamento, FGTS and Parcelado are always shown with their state (✓ aceita, ✕ não aceita, ! fontes divergem, dashed "não informado"). In the ficha they become four tiles side by side, with the proof excerpts under them.
+- **Discount ruler:** a 76px bar under the discount showing the minimum bid as a share of the source's valuation.
+- **Praça trail:** the praças in order with a bronze "Hoje" diamond between them; past praças grey and struck through, the next one indigo with a days-left chip (âmbar ≤10 days, vermelho ≤3).
+- **Price history:** a step chart of recorded price changes with "R$ A → R$ B, −N% em K mudanças"; a dashed line of text when the price never changed.
+- **Investigation seal and ring:** each checklist item shows its subject icon while pending and the state glyph once checked; progress is a conic ring with one segment per item in its state colour.
+- **Simulation:** "Para onde vão os R$ X da venda" stacked bar (lance, taxas, custos, corretagem, lucro in verde) and a bid ruler mínimo → seu lance → máximo, the green zone being the bids that still meet the goal.
+- **Collection trend:** per source, up to 14 recent runs as columns, novos up in indigo, saídos down in bronze, an error as a red dot.
+- **Motion:** bars grow and the price line draws once when the view opens (600 to 900ms, ease-chegada); recalculations and polling redraw without replaying it.
+
 ### Proof block (signature component)
 The heart of the "fato com prova" promise. Each condition or finding is shown as a label, a verdict chip (Permitido, Não permitido, Não informado, Fontes divergem), the original excerpt in italic quotation marks, the source name in muted ink, and a link that opens the source or the PDF at the cited page. A divergent, less specific source is shown underneath, never hidden.
 

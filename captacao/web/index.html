@@ -231,6 +231,10 @@
   .categoria .tipo { color: var(--texto-3); font-weight: 500; text-transform: none; letter-spacing: 0; }
   .topo-sep { color: var(--texto-3); }
   .id-fonte { font-size: 12px; color: var(--texto-3); font-family: var(--mono); }
+  /* no card: portal e código numa linha só, o código cortado com reticências (o card não cresce por ele) */
+  .cartao .id-fonte { flex: 1 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cartao .topo-sep { display: none; }
+  .cartao .pt-preco .legenda-ponto.num { white-space: nowrap; }
   .fonte-tag { font-family: var(--sans); }
   a.fonte-tag { text-decoration: none; }
   a.fonte-tag:hover { text-decoration: underline; }
@@ -402,7 +406,7 @@
   .fato small { font-size: 12px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; }
   .fato b { font-size: 19px; font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .fato span { font-size: 12.5px; color: var(--texto-3); }
-  .fato.aviso span { color: var(--alerta); font-weight: 600; }
+  .fato.fato-aviso span { color: var(--alerta); font-weight: 600; }
   .alertas-ficha { margin-top: 12px; background: var(--alerta-fundo); color: var(--alerta); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
   .dobra { margin-top: 14px; border-top: 1px solid var(--borda); padding-top: 10px; }
   .dobra summary { cursor: pointer; font-weight: 600; color: var(--texto-2); padding: 2px 0; }
@@ -480,13 +484,57 @@
   .valores dt.praca, .valores dd.praca { color: var(--destaque-escuro); font-weight: 600; }
   .bloco-leilao { margin-top: 16px; border: 1px solid var(--borda); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
   .t-leilao { margin: 0; font-size: 15px; }
-  .pracas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .pracas li { background: var(--destaque-claro); border-radius: 8px; padding: 8px 12px; display: grid; gap: 1px; font-size: 14px; min-width: 150px; }
-  .pracas li b { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--destaque-escuro); }
-  .pracas li span:last-of-type { font-weight: 700; font-size: 16px; }
-  .pracas li.passou { background: #f0f2ef; color: var(--texto-3); }
-  .pracas li.passou b { color: var(--texto-3); }
-  .pracas li small { font-size: 11.5px; }
+  /* trilha das praças: pontos ligados por uma linha; o trecho já percorrido fica cheio, o que falta tracejado */
+  .trilha-pracas { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; }
+  .trilha-pracas li { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 2px;
+                      text-align: center; font-size: 13px; color: var(--texto-2); padding-top: 24px; }
+  .trilha-pracas li::before { content: ""; position: absolute; top: 8px; right: 50%; left: -50%; border-top: 2px dashed var(--borda-forte); }
+  .trilha-pracas li:first-child::before { display: none; }
+  .trilha-pracas li.tp-andou::before { border-top-style: solid; border-color: var(--texto-3); }
+  .tp-no { position: absolute; top: 2px; left: 50%; translate: -50% 0; width: 14px; height: 14px; border-radius: 50%;
+           background: var(--superficie); border: 2px solid var(--borda-forte); z-index: 1; }
+  .trilha-pracas b { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-2); }
+  .trilha-pracas strong { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--texto); }
+  .trilha-pracas small { font-size: 11.5px; color: var(--texto-3); }
+  .trilha-pracas .contagem-praca { align-self: auto; margin-top: 2px; }
+  .tp-praca.passou { color: var(--texto-3); }
+  .tp-praca.passou .tp-no { background: var(--texto-3); border-color: var(--texto-3); }
+  .tp-praca.passou strong { color: var(--texto-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .tp-praca.proxima .tp-no { background: var(--destaque); border-color: var(--destaque); box-shadow: 0 0 0 4px var(--destaque-claro); }
+  .tp-praca.proxima b { color: var(--destaque-escuro); }
+  .tp-hoje .tp-no { width: 10px; height: 10px; top: 4px; border-radius: 2px; rotate: 45deg; background: var(--bronze); border-color: var(--bronze); }
+  .tp-hoje b { color: var(--bronze-escuro); }
+  .tp-hoje span { font-size: 12px; color: var(--texto-3); }
+  /* histórico de preço: degraus a cada mudança registrada */
+  .hist-preco { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; padding: 10px 14px;
+                border: 1px solid var(--borda); border-radius: 8px; background: var(--superficie); }
+  .hist-preco.vazio { display: block; font-size: 13px; color: var(--texto-3); padding: 8px 12px; border-style: dashed; background: transparent; }
+  .hp-texto { display: grid; gap: 1px; }
+  .hp-texto small { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); }
+  .hp-texto b { font-size: 15px; }
+  .hp-var { font-size: 12.5px; font-weight: 600; color: var(--texto-2); }
+  .hist-preco.caiu .hp-var { color: var(--sucesso); } .hist-preco.subiu .hp-var { color: var(--erro); }
+  .hist-svg { width: 280px; max-width: 50%; height: 56px; color: var(--texto-2); fill: var(--texto-2); flex: none; }
+  .hist-preco.caiu .hist-svg { color: var(--sucesso); fill: var(--sucesso); }
+  .hist-svg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: traca 900ms var(--ease-chegada) 150ms forwards; }
+  @keyframes traca { to { stroke-dashoffset: 0; } }
+  .fato.fato-vazio b { font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--texto-3); }
+  /* condições de pagamento: 4 blocos lado a lado */
+  .pg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+  .pg-tile { position: relative; display: grid; gap: 2px; padding: 10px 12px 10px 40px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); }
+  .pg-tile b { font-size: 13.5px; }
+  .pg-tile-valor { font-size: 12.5px; font-weight: 600; }
+  .pg-tile small { font-size: 11.5px; color: var(--texto-3); }
+  .pg-tile-sinal { position: absolute; left: 12px; top: 11px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+                   font-size: 11px; font-weight: 800; background: #ECEAE3; color: var(--texto-3); }
+  .pg-tile.pg-ok { background: var(--sucesso-claro); border-color: #A9D5BC; } .pg-tile.pg-ok .pg-tile-valor { color: var(--sucesso-escuro); }
+  .pg-tile.pg-ok .pg-tile-sinal { background: var(--sucesso); color: #fff; }
+  .pg-tile.pg-nao { background: var(--erro-fundo); border-color: #F0C3BC; } .pg-tile.pg-nao .pg-tile-valor { color: var(--erro); }
+  .pg-tile.pg-nao .pg-tile-sinal { background: var(--erro); color: #fff; }
+  .pg-tile.pg-conflito { background: var(--alerta-fundo); border-color: var(--alerta-borda); } .pg-tile.pg-conflito .pg-tile-valor { color: var(--alerta); }
+  .pg-tile.pg-conflito .pg-tile-sinal { background: var(--alerta-borda); color: var(--texto); }
+  .pg-tile.pg-ni { border-style: dashed; background: transparent; } .pg-tile.pg-ni .pg-tile-valor { color: var(--texto-3); font-weight: 500; }
+  @media (max-width: 640px) { .pg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hist-svg { max-width: 40%; } }
   .docs-fonte { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 14px; padding: 10px 12px; border: 1px dashed var(--borda-forte); border-radius: 8px; }
   .docs-fonte .dica { font-size: 13px; color: var(--texto-3); margin: 0; }
   .docs-fonte b { width: 100%; font-size: 14px; }
@@ -554,11 +602,33 @@
   .inv-item-cab .seta { flex: none; width: 0; height: 0; border-left: 5px solid var(--texto-3); border-top: 4px solid transparent;
                         border-bottom: 4px solid transparent; transition: transform .15s; }
   .inv-item.aberto .seta { transform: rotate(90deg); }
-  .ponto { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--borda-forte); }
+  /* selo do item: o ícone do assunto enquanto falta conferir; depois, o sinal do estado na cor dele */
+  .ponto { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+           border: 1.5px dashed var(--borda-forte); color: var(--texto-3); background: var(--superficie);
+           transition: background-color var(--t-toque) var(--ease-saida), border-color var(--t-toque) var(--ease-saida); }
+  .ponto .icone { width: 16px; height: 16px; }
+  .ponto::after { content: ""; font-style: normal; font-size: 14px; font-weight: 800; line-height: 1; color: #fff; }
+  .inv-item:not([data-status="pendente"]) .ponto { border-style: solid; }
+  .inv-item:not([data-status="pendente"]) .ponto .icone { display: none; }
   .inv-item[data-status="ok"] .ponto { background: var(--sucesso); border-color: var(--sucesso); }
-  .inv-item[data-status="atencao"] .ponto { background: var(--alerta); border-color: var(--alerta); }
+  .inv-item[data-status="ok"] .ponto::after { content: "✓"; }
+  .inv-item[data-status="atencao"] .ponto { background: var(--alerta-borda); border-color: var(--alerta-borda); }
+  .inv-item[data-status="atencao"] .ponto::after { content: "!"; color: var(--texto); }
   .inv-item[data-status="impeditivo"] .ponto { background: var(--erro); border-color: var(--erro); }
+  .inv-item[data-status="impeditivo"] .ponto::after { content: "✕"; font-size: 12px; }
   .inv-item[data-status="nao_se_aplica"] .ponto { background: var(--neutro); border-color: var(--neutro); }
+  .inv-item[data-status="nao_se_aplica"] .ponto::after { content: "–"; }
+  .inv-item.confirmado .ponto { animation: selo-bate 320ms var(--ease-chegada); }
+  @keyframes selo-bate { from { scale: .6; } to { scale: 1; } }
+  /* anel do progresso: um trecho por item, na cor do estado */
+  .anel-prog { position: relative; flex: none; width: 56px; height: 56px; border-radius: 50%; }
+  .anel-prog::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--superficie); }
+  .anel-prog b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--texto); }
+  .prog-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--texto-2); }
+  .prog-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+  .prog-legenda i { width: 8px; height: 8px; border-radius: 2px; }
+  .prog-texto { display: grid; gap: 4px; }
+  .prog-texto > b { font-size: 14px; }
   .inv-item-cab .rot { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .inv-item-cab .rot b { font-size: 14px; font-weight: 600; }
   .inv-item-cab .rot small { font-size: 12.5px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -572,9 +642,10 @@
   .aceitar:hover { background: var(--destaque); color: #fff; }
   @media (max-width: 520px) {
     .inv-item-cab { flex-wrap: wrap; } .inv-item-cab .rot { flex-basis: calc(100% - 40px); }
-    .estado { margin-left: 30px; } .inv-item-cab .seta { display: none; }
+    .estado { margin-left: 40px; } .inv-item-cab .seta { display: none; }
+    .inv-item-corpo { padding-left: 16px; }
   }
-  .inv-item-corpo { padding: 4px 16px 16px 48px; display: grid; gap: 12px; background: #f8f9f7; }
+  .inv-item-corpo { padding: 4px 16px 16px 69px; display: grid; gap: 12px; background: #f8f9f7; }
   @media (max-width: 520px) { .inv-item-corpo { padding-left: 16px; } }
   .ia-bloco p { margin: 0 0 6px; line-height: 1.55; }
   .decidir-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -840,6 +911,34 @@
   /* top:16px ficava atrás da .ficha-fixa (~48px, z-index 30) ao rolar — mesmo ajuste que .inv-doc já usa (achado 25/11) */
   .cartao-resultado { border: 2px solid var(--sucesso); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); }
   .cartao-resultado small { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); font-weight: 650; }
+  /* para onde vai o dinheiro: barra empilhada com legenda */
+  .barra-dinheiro { display: grid; gap: 8px; margin-top: 6px; }
+  .bd-trilho { position: relative; display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: visible; }
+  .bd-seg { flex-basis: 0; min-width: 3px; transform-origin: left; }
+  .barra-dinheiro.entra .bd-seg { animation: cob-cresce 600ms var(--ease-chegada) both; }
+  .bd-seg:first-child { border-radius: 4px 0 0 4px; } .bd-seg:last-of-type { border-radius: 0 4px 4px 0; }
+  .bd-lucro { background: var(--sucesso); }
+  .bd-venda { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--erro); }
+  .bd-legenda { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 3px; font-size: 12.5px; color: var(--texto-2); }
+  .bd-legenda li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .bd-legenda i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .bd-legenda b { margin-left: auto; font-weight: 600; color: var(--texto); }
+  .bd-legenda li.bom i { background: var(--sucesso); } .bd-legenda li.bom b { color: var(--sucesso); }
+  .bd-legenda li.ruim i { background: var(--erro); } .bd-legenda li.ruim b { color: var(--erro); }
+  /* régua do lance */
+  .regua-lance { display: grid; gap: 6px; margin-top: -4px; }
+  .rl-trilho { position: relative; height: 22px; }
+  .rl-trilho::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 3px; border-radius: 2px; background: var(--borda); }
+  .rl-zona { position: absolute; top: 9px; height: 5px; border-radius: 3px; background: var(--sucesso-claro); box-shadow: inset 0 0 0 1px #A9D5BC; }
+  .rl-marca { position: absolute; top: 4px; width: 2px; height: 15px; translate: -1px 0; background: var(--texto-3); }
+  .rl-max { background: var(--sucesso); }
+  .rl-seu { position: absolute; top: 3px; width: 16px; height: 16px; translate: -8px 0; border-radius: 50%; background: var(--destaque);
+            box-shadow: 0 0 0 3px var(--superficie), var(--sombra-sopro); transition: left 300ms var(--ease-chegada); }
+  .regua-lance.fora .rl-seu { background: var(--erro); }
+  .rl-rotulos { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--texto-3); }
+  .rl-rotulos b { display: block; font-size: 12.5px; color: var(--texto-2); }
+  .rl-rotulos span:last-child { text-align: right; } .rl-r-seu { text-align: center; }
+  .rl-r-seu b { color: var(--destaque); } .regua-lance.fora .rl-r-seu b { color: var(--erro); }
   .cartao-resultado .btn-primario { background: var(--sucesso); border-color: var(--sucesso); }
   .cartao-resultado .btn-primario:hover { background: var(--sucesso-escuro); border-color: var(--sucesso-escuro); }
   .lucro { display: grid; gap: 2px; }
@@ -913,9 +1012,12 @@
   .tour-bloqueio { position: fixed; inset: 0; z-index: 40; background: transparent; }
   .tour-bloqueio.escuro { background: rgba(15, 22, 19, .55); }
   .tour-destaque { position: fixed; z-index: 41; border-radius: 10px; pointer-events: none;
-                   box-shadow: 0 0 0 3px var(--destaque), 0 0 0 9999px rgba(15, 22, 19, .55); transition: all .25s ease; }
+                   top: 0; left: 0; box-shadow: 0 0 0 3px var(--destaque), 0 0 0 9999px rgba(15, 22, 19, .55);
+                   transition: translate 240ms var(--ease-chegada), width 240ms var(--ease-chegada), height 240ms var(--ease-chegada); }
+  .tour-destaque.sem-transicao, .tour-balao.sem-transicao { transition: none; }
   .tour-balao { position: fixed; z-index: 42; width: min(380px, calc(100vw - 32px)); background: var(--superficie); color: var(--texto);
-                border-radius: 12px; padding: 16px 18px; box-shadow: 0 18px 48px rgba(0,0,0,.28); display: grid; gap: 10px; transition: top .2s ease, left .2s ease; }
+                border-radius: 12px; padding: 16px 18px; box-shadow: 0 18px 48px rgba(0,0,0,.28); display: grid; gap: 10px; transition: translate 200ms var(--ease-chegada); }
+  .tour-balao:not(.centro) { top: 0; left: 0; }
   .tour-balao.centro { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); }
   .tour-balao.carregando { opacity: .6; }
   .tour-balao h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
@@ -949,8 +1051,13 @@
   .tour-mini-check .at { border-left-color: var(--alerta); } .tour-mini-check .at em { color: var(--alerta); }
   .tour-mini-check .imp { border-left-color: var(--erro); } .tour-mini-check .imp em { color: var(--erro); }
   @media (max-width: 560px) {
-    .tour-balao:not(.centro) { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); top: auto !important; width: auto; }
+    .tour-balao:not(.centro) { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); top: auto !important; width: auto; translate: none !important; }
     .btn-tour { margin-left: 0; }
+  }
+  /* com o dedo, tudo que se toca tem 44px (no mouse continua compacto) */
+  @media (pointer: coarse) {
+    .btn, .btn-tour, .btn-anexar, .docs-links .btn, .nudge-tour .btn, .aviso .btn { min-height: 44px; }
+    .paginacao .pg-seta, .paginacao .pg-num { min-width: 44px; min-height: 44px; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation: none !important; } }
 
@@ -988,6 +1095,20 @@
   .subtitulo-editorial { margin: 10px 0 0; color: var(--texto-2); font-size: 14.5px; max-width: 58ch; }
   .meta-editorial { margin: 7px 0 0; }
   .fonte-info { color: var(--texto-2); font-size: 13px; }
+  /* cobertura por portal: barra proporcional + legenda com o ícone real de cada fonte */
+  .cobertura { margin-top: 14px; max-width: 760px; display: grid; gap: 8px; }
+  .cob-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: 13.5px; color: var(--texto-2); }
+  .cob-titulo b { color: var(--texto); font-weight: 650; }
+  .cob-rep { font-size: 12.5px; color: var(--texto-3); cursor: help; border-bottom: 1px dotted var(--borda-forte); }
+  .cob-barra { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: var(--borda); }
+  .cob-seg { flex-basis: 0; min-width: 6px; transform-origin: left; animation: cob-cresce 700ms var(--ease-chegada) both; }
+  .cob-seg:nth-child(2) { animation-delay: 60ms; } .cob-seg:nth-child(3) { animation-delay: 120ms; } .cob-seg:nth-child(4) { animation-delay: 180ms; }
+  @keyframes cob-cresce { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .cob-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--texto-2); }
+  .cob-legenda li { display: inline-flex; align-items: center; gap: 0; white-space: nowrap; }
+  .cob-ponto { width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; }
+  .cob-legenda b { margin-left: 6px; color: var(--texto); font-weight: 600; }
+  .cob-legenda small { margin-left: 4px; color: var(--texto-3); font-size: 11.5px; }
   .coleta-info { color: var(--texto-3); font-size: 12.5px; margin-top: 2px; }
 
   /* abas: leitura tipo "painel de indicadores", sem virar célula de tabela (refinamento 24/11 v2) */
@@ -1026,7 +1147,7 @@
   .cartao {
     background: var(--superficie); border: 1px solid var(--borda); border-left: 4px solid transparent;
     border-radius: 10px; box-shadow: var(--sombra-sopro); padding: var(--sp-3) var(--sp-4);
-    display: grid; grid-template-columns: minmax(230px, 340px) 1fr 168px; column-gap: 28px; row-gap: 10px; align-items: start;
+    display: grid; grid-template-columns: minmax(260px, 370px) 1fr 168px; column-gap: 28px; row-gap: 10px; align-items: start;
   }
   /* desconto reaparece como sinal real na própria linha, não só no selo (v3 25/11) */
   .cartao.desc-1 { border-left-color: var(--l-desc1-fundo); }
@@ -1038,8 +1159,41 @@
   @media (hover: hover) { .cartao.clicavel:hover { background: #fff; } }
   .icone { display: inline-flex; width: 15px; height: 15px; vertical-align: -2px; flex: none; }
   .icone svg { width: 100%; height: 100%; }
-  .ct-identidade { grid-column: 1; display: grid; gap: 4px; }
+  .ct-identidade { grid-column: 1; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-content: start; }
+  .ct-identidade > * { grid-column: 2; min-width: 0; }
   .ct-modalidade { font-size: 12.5px; color: var(--texto-3); margin-top: 2px; }
+  .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* bloco do tipo: âncora visual do card, uma tinta suave por categoria (tons do próprio sistema) */
+  .ct-tipo { grid-column: 1; grid-row: 1 / span 3; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+             background: var(--destaque-claro); color: var(--destaque); margin-top: 2px; }
+  .ct-tipo .icone { width: 22px; height: 22px; }
+  .ct-tipo.cat-casa { background: var(--bronze-claro); color: var(--bronze-escuro); }
+  .ct-tipo.cat-terreno, .ct-tipo.cat-rural { background: var(--sucesso-claro); color: var(--sucesso-escuro); }
+  .ct-tipo.cat-comercial { background: #F4ECD8; color: var(--alerta); }
+  .ct-tipo.cat-outros { background: #ECEAE3; color: var(--texto-2); }
+  /* ícone real do portal ao lado do nome */
+  .marca-fonte { width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; flex: none; }
+  /* faixa de pagamento: sempre visível, viabilidade antes do preço (princípio 2) */
+  .ct-pagamento { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .pg-item { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 8px 4px 6px;
+             border-radius: 999px; border: 1px solid var(--borda); color: var(--texto-3); background: transparent; white-space: nowrap; }
+  .pg-sinal { font-weight: 700; font-size: 11px; width: 10px; text-align: center; }
+  .pg-ok { background: var(--sucesso-claro); border-color: #A9D5BC; color: var(--sucesso-escuro); }
+  .pg-nao { background: var(--erro-fundo); border-color: #F0C3BC; color: var(--erro); }
+  .pg-conflito, .pg-avista { background: var(--alerta-fundo); border-color: var(--alerta-borda); color: var(--alerta); }
+  .pg-ni { border-style: dashed; }
+  /* régua preço x avaliação sob o desconto */
+  .regua-desc { position: relative; display: block; width: 76px; height: 5px; margin-top: 7px; border-radius: 999px; background: var(--borda); overflow: hidden; }
+  .regua-paga { position: absolute; inset: 0; border-radius: inherit; background: var(--texto-3); transform-origin: left; transform: scaleX(var(--paga)); }
+  .regua-desc.tier-1 .regua-paga { background: var(--l-desc1-texto); }
+  .regua-desc.tier-2 .regua-paga { background: var(--l-desc2-texto); }
+  .regua-desc.tier-3 .regua-paga { background: var(--l-desc3-texto); }
+  /* contagem até a praça: quanto tempo há para investigar */
+  .contagem-praca { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+                    background: var(--destaque-claro); color: var(--destaque-escuro); }
+  .contagem-praca.perto { background: var(--alerta-fundo); color: var(--alerta); }
+  .contagem-praca.urgente { background: var(--erro-fundo); color: var(--erro); }
+  .pt-praca .valor.sem-data { font-family: var(--sans); font-size: 12.5px; font-weight: 400; color: var(--texto-3); white-space: normal; }
   /* pontos (preço/desconto/área/praça) separados por uma linha suave, como na referência do Mateus (25/11)
      nome "pt" (não "ponto") de propósito: ".ponto" já existe pro status-dot da Investigação e colidia (altura 10px fixa) */
   /* align-items:stretch (não flex-start): as colunas têm alturas diferentes (preço tem legenda, área às vezes
@@ -1142,6 +1296,27 @@
   .coletas-tabela tbody tr:last-child td { border-bottom: 0; }
   .coletas-tabela td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--texto); }
   .coletas-vazio { padding: 14px; color: var(--texto-3); font-size: 13.5px; }
+  .coleta-card .ck-fonte { display: inline-flex; align-items: center; }
+  .coleta-card .ck-fonte .marca-fonte { width: 18px; height: 18px; border-radius: 4px; margin-right: 8px; }
+  .selo-coleta { display: inline-flex; align-items: center; gap: 5px; }
+  .selo-coleta i { font-style: normal; font-weight: 800; font-size: 11px; }
+  .sc-gira { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gira 800ms linear infinite; }
+  @keyframes gira { to { rotate: 360deg; } }
+  /* tendência por fonte: colunas de novos (para cima) e saídos (para baixo) */
+  .tend { display: grid; gap: 6px; padding-top: 2px; }
+  .tend-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11.5px; color: var(--texto-3); }
+  .tend-cab small { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .tend-cab i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin: 0 4px 0 8px; }
+  .t-leg-novo, .t-novo { background: var(--destaque); } .t-leg-saiu, .t-saiu { background: var(--bronze); }
+  .tend-colunas { display: flex; justify-content: flex-end; gap: 5px; height: 44px; position: relative; }
+  .tend-colunas::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--borda); }
+  .t-col { flex: 0 1 14px; display: grid; grid-template-rows: 1fr 1fr; gap: 2px; position: relative; }
+  .t-col i { display: block; width: 100%; border-radius: 2px; transform-origin: bottom; }
+  .coletas-cards.anima .t-col i { animation: t-cresce 500ms var(--ease-chegada) both; }
+  .t-col .t-novo { align-self: end; } .t-col .t-saiu { align-self: start; transform-origin: top; }
+  .t-col.erro::before { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; translate: -50% -50%; border-radius: 50%; background: var(--erro); z-index: 1; }
+  @keyframes t-cresce { from { transform: scaleY(0); } }
+  .coletas-tabela td .marca-fonte { margin-right: 7px; }
 </style>
 </head>
 <body>
@@ -1181,6 +1356,7 @@
         <div class="fonte-info" id="fonte-info">Carregando…</div>
         <div class="coleta-info num" id="coleta-info"></div>
       </div>
+      <div class="cobertura" id="cobertura" hidden></div>
     </div>
     <form class="importar-painel" id="importar-painel" hidden autocomplete="off">
       <label for="importar-url" class="rotulo-campo">Link da oferta</label>
@@ -1323,6 +1499,14 @@ const ALERTAS = {
 const ORDEM_TEXTO = { entrada: "último que entrou primeiro", preco: "menor preço", desconto: "maior desconto", area_terreno: "maior área de terreno", recente: "mais recentes", leilao: "leilão mais próximo" };
 const NOMES_FONTE = {};                       // preenchido por /api/opcoes (registro de fontes do servidor)
 const nomeFonte = (f) => NOMES_FONTE[f] || f || "fonte";
+/* ícone real de cada portal (favicon baixado uma vez, 03/12, embutido aqui: a tela não busca nada fora) */
+const MARCA_FONTE = {
+  caixa: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAEKADAAQAAAABAAAAEAAAAAA0VXHyAAABhUlEQVQ4EWPUzF/+n4ECwESBXrBWig1gQXaBMC8Hw65aHwZONoTwhK2XGObsucLQJD2VwY3/GFz5le8qDHkPKxlQXPD28w+GpYdvwxWBGEmOGgz1CstQNN/5IcuQ/7CC4ctfLlQDQBrm7r3O8PnHbxATDPi42Bj8bc1hXIZHvyQZsh/WMHz+yw0WQ3EBSOTjt18MC/ffgGsAMVh1CxgYOUQYnv8WZch6UMPw/g8fXB7hWbgQA8Oig7cYvLW5GSQ5P8NF30onM+TskGB49VsILgZiYDVAlfUmw58r+xieM0Ec+J+RmWHlez+Gx79eoWjGaoAB1w2GfpkuBq6n3yGKmVgZOByXMmRJ2DBsuLAZJXxAClDCwJj7KsMk+Q4GLiaYZjYGDueVDCxKoQz8wMCMB8YIOoAbYM5ziaFfrpuBg+knWM3v/ywM+4R6GVgUAuF64uzVGAS42eF8EANsgDXPBYZeuR645l//WRlKHpUwtJyUBMcKTAcPBytDirMmjAumGYd+ZgIA8v5tcePbJKcAAAAASUVORK5CYII=",
+  megaleiloes: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAARGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAADoAEAAwAAAAEAAQAAoAIABAAAAAEAAAAgoAMABAAAAAEAAAAgAAAAAKyGYvMAAAHJaVRYdFhNTDpjb20uYWRvYmUueG1wAAAAAAA8eDp4bXBtZXRhIHhtbG5zOng9ImFkb2JlOm5zOm1ldGEvIiB4OnhtcHRrPSJYTVAgQ29yZSA2LjAuMCI+CiAgIDxyZGY6UkRGIHhtbG5zOnJkZj0iaHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyI+CiAgICAgIDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiCiAgICAgICAgICAgIHhtbG5zOmV4aWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20vZXhpZi8xLjAvIj4KICAgICAgICAgPGV4aWY6Q29sb3JTcGFjZT4xPC9leGlmOkNvbG9yU3BhY2U+CiAgICAgICAgIDxleGlmOlBpeGVsWERpbWVuc2lvbj42NDwvZXhpZjpQaXhlbFhEaW1lbnNpb24+CiAgICAgICAgIDxleGlmOlBpeGVsWURpbWVuc2lvbj42NDwvZXhpZjpQaXhlbFlEaW1lbnNpb24+CiAgICAgIDwvcmRmOkRlc2NyaXB0aW9uPgogICA8L3JkZjpSREY+CjwveDp4bXBtZXRhPgohBDnEAAAClUlEQVRIDe1WzWsTQRSf2c9suo21NjQEQ3MQ6aHQS29W8CQognr2H/CiF2/+GYIKiogHr568CIqKF1s8eGprLG0FpQ0JaZJdNtnszo5vd3bG7JYlFdJDoA/2Y968+f3e5yYYvdhFJynSSYKH2KcEIzM8+SlSRsZ4LAOKEIELIYyQDNc/GQcBRUVDvlYxyoYMwI82uo4fkUUs4yAI6PJZ9dXlOQDc75FnW5ZDaRhKJoGgByN4DyJrjOMzoIHzcIddKYYRJ3oE9hKSjkCTsC5hMPIC6npByVSqU4pL6LblWW4AoLoiLZ7RphRc75Ed26dBAu7oIklA6L2lwt3FAth9OujX2t79pUJRlwhCPzvew2+HexZ5cml2ZU5XJdTz6cf9/oO11s7h4Ciu0CQJKCoZ8oVCqKxOmwrPIyyXZ7XXV4pQvXI+rCSIpuFbC/lzOenq2wPIYpakB401G1gDOiThZc2GUNjhGU0C9PWm+/yHvd31mHJ1Prcyrw+yGZIRDLkBGbjzuflh154xlbWb5YsFFTZrHf/Gu3qj661W8u+vl6BaEGTFVH9ZMd8QQPyajkBYQAG/1vtIk9sD+tv2mf57y204BJS1rt+GmkfCW0kcTbxkEkAXsRLAXczNgPcMKLPTfjwChs5sRW8PKxMw2YvMCLKP/N/OBBKEjT5Un3QEKu+JnBy2IBOdf4HhQ8I08DC4EiaGq5GpSFVTOW/KCgdOzoGEv9T7hoIppX+cYACO4NCbN3vORtsDwvWGiyJeh9CnW9a0igFns+M1e+TxZhe4wf3bC3nbD2BCW9G3C6f/F8FMigC5j/GPCQCA58JbMfRMI4aZBcnNkhEABN9gqYjvgmlYm1KmltySp4qvx/48JRiZ0slP0V9HRemweEqm5AAAAABJRU5ErkJggg==",
+  zuk: "data:image/png;base64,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",
+  soleon: "data:image/png;base64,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",
+};
+const marcaFonte = (f, tam = 14) => MARCA_FONTE[f] ? el("img", { class: "marca-fonte", src: MARCA_FONTE[f], width: tam, height: tam, alt: "", "aria-hidden": "true" }) : null;
 function dataHora(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || "");
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : (iso || "-");
@@ -1410,7 +1594,7 @@ function contarFiltrosAtivos() {
 function montarOpcoes(alvo, nome, itens, marcar, rotulo) {
   alvo.replaceChildren(...itens.map((o) => el("label", { class: "opcao" },
     el("input", { type: "checkbox", name: nome, value: o.valor, checked: marcar(o.valor) }),
-    el("span", { text: rotulo ? rotulo(o.valor) : o.valor }),
+    el("span", {}, nome === "fonte" ? marcaFonte(o.valor) : null, rotulo ? rotulo(o.valor) : o.valor),
     el("span", { class: "qtd num", text: o.n.toLocaleString("pt-BR") }))));
 }
 const NOME_CATEGORIA = { casa: "Casa", apartamento: "Apartamento", terreno: "Terreno (inclui gleba)",
@@ -1422,13 +1606,41 @@ function unicosTexto(totalAtivo) {
   if (!u || u.unicos === u.anuncios) return `${totalAtivo.toLocaleString("pt-BR")} imóveis ativos`;
   return `${u.unicos.toLocaleString("pt-BR")} imóveis únicos (${u.anuncios.toLocaleString("pt-BR")} anúncios)`;
 }
+/* cobertura: de onde vêm os imóveis ativos, por portal, e quantos repetidos foram agrupados (posicionamento 2) */
+const TOM_FONTE = ["#3A4270", "#8C6A4A", "#12724A", "#7A4B00", "#62666E"];
+function desenharCobertura() {
+  const caixa = $("cobertura"), op = estado.opcoes;
+  const fontes = ((op && op.fontes) || []).filter((f) => f.n > 0);
+  if (!caixa || !fontes.length) return;
+  const total = fontes.reduce((s, f) => s + f.n, 0), u = op.unicos || {};
+  const repetidos = u.anuncios && u.unicos ? u.anuncios - u.unicos : 0;
+  const chave = JSON.stringify([fontes, u.unicos, NOMES_FONTE]);
+  if (caixa.dataset.chave === chave) return;      // trocar de aba não redesenha (nem reanima a barra)
+  caixa.dataset.chave = chave;
+  caixa.replaceChildren(
+    el("div", { class: "cob-cab" },
+      el("span", { class: "cob-titulo" }, el("b", { class: "num", text: (u.unicos || total).toLocaleString("pt-BR") }), " imóveis únicos em ",
+        el("b", { text: `${fontes.length} portais` })),
+      repetidos > 0 ? el("span", { class: "cob-rep", title: "Mesmo imóvel anunciado em mais de um portal (matrícula + cartório, ou endereço com número)" },
+        `${repetidos.toLocaleString("pt-BR")} anúncios repetidos agrupados`) : null),
+    el("div", { class: "cob-barra", role: "img", "aria-label": fontes.map((f) => `${nomeFonte(f.valor)}: ${f.n}`).join(", ") },
+      ...fontes.map((f, i) => el("span", { class: "cob-seg", style: `flex-grow:${f.n};background:${TOM_FONTE[i % TOM_FONTE.length]}`,
+        title: `${nomeFonte(f.valor)}: ${f.n.toLocaleString("pt-BR")} anúncios ativos` }))),
+    el("ul", { class: "cob-legenda" }, ...fontes.map((f, i) => el("li", {},
+      el("i", { class: "cob-ponto", style: `background:${TOM_FONTE[i % TOM_FONTE.length]}`, "aria-hidden": "true" }),
+      marcaFonte(f.valor), el("span", { text: nomeFonte(f.valor) }),
+      el("b", { class: "num", text: f.n.toLocaleString("pt-BR") }),
+      el("small", { class: "num", text: `${Math.round(f.n / total * 100)}%` })))));
+  caixa.hidden = false;
+}
 function desenharTopo() {
+  desenharCobertura();
   const r = estado.resumo, c = r && r.ultima_coleta;
   if (c) {
     const fonte = nomeFonte(c.fonte);
     $("fonte-info").textContent = `${fonte} ${c.recorte}, lista de ${c.data_fonte || "data não informada"}`;
     $("coleta-info").textContent =
-      `${unicosTexto(r.total_ativo)} · coleta de ${dataBR(c.quando)}: ` +
+      `${(estado.opcoes && estado.opcoes.fontes) ? "Coleta" : unicosTexto(r.total_ativo) + " · coleta"} de ${dataBR(c.quando)}: ` +
       `${c.novos.toLocaleString("pt-BR")} novos, ${c.quedas_preco} quedas de preço, ${c.saidos} saíram da lista`;
   } else {
     $("fonte-info").textContent = "Nenhuma coleta registrada";
@@ -1496,6 +1708,38 @@ const ICONES = {
   voltar: '<path d="M19 12H6M12 6l-6 6 6 6"/>',
   funil: '<path d="M4 5h16l-6 8v6l-4 2v-8z"/>',
 };
+/* um ícone por categoria: âncora visual do card (no lugar de foto, que a coleta não guarda) */
+const ICONES_CATEGORIA = {
+  apartamento: '<rect x="5.5" y="3.5" width="13" height="17" rx="1"/><path d="M9 7.5h1.5M13.5 7.5H15M9 11h1.5M13.5 11H15M9 14.5h1.5M13.5 14.5H15M10.5 20.5v-3h3v3"/>',
+  casa: '<path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/>',
+  terreno: '<path d="M3.5 19.5h17"/><path d="M4.5 16.5 8.5 10l3 4 3.5-5.5 4.5 8"/><circle cx="16.5" cy="5.5" r="1.5"/>',
+  comercial: '<path d="M4.5 9.5 6 4.5h12l1.5 5"/><path d="M4.5 9.5h15a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0"/><path d="M6 12v7.5h12V12M10 19.5v-4h4v4"/>',
+  rural: '<path d="M12 3.5 6.5 11h3L6 15.5h12L14.5 11h3z"/><path d="M12 15.5v5M4 20.5h16"/>',
+  outros: '<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M9 12h6"/>',
+};
+/* dias corridos de hoje até a data (ISO, horário local); null sem data */
+function diasAte(iso) {
+  if (!iso) return null;
+  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return Math.round((new Date(a, m - 1, d) - hoje) / 86400000);
+}
+/* faixa de pagamento: sempre as 3 condições, cada uma com o seu estado; "não informado" é fato também */
+const PG_ESTADO = {
+  permitido: { classe: "ok", sinal: "✓", texto: "aceita" },
+  nao_permitido: { classe: "nao", sinal: "✕", texto: "não aceita" },
+  conflito: { classe: "conflito", sinal: "!", texto: "fontes divergem" },
+};
+function faixaPagamento(im) {
+  const itens = [["Financiamento", im.pg_financiamento], ["FGTS", im.pg_fgts], ["Parcelado", im.pg_parcelamento]].map(([nome, v]) => {
+    const e = PG_ESTADO[v] || { classe: "ni", sinal: "–", texto: "não informado na fonte" };
+    return el("span", { class: `pg-item pg-${e.classe}`, title: `${nome}: ${e.texto}` },
+      el("span", { class: "pg-sinal", "aria-hidden": "true", text: e.sinal }), nome,
+      el("span", { class: "visually-hidden", text: `: ${e.texto}` }));
+  });
+  if (im.pg_somente_a_vista) itens.push(el("span", { class: "pg-item pg-avista", title: "A fonte diz que o pagamento é só à vista" }, "Só à vista"));
+  return el("div", { class: "ct-pagamento", "aria-label": "Condições de pagamento" }, ...itens);
+}
 function cartao(im, faixas) {
   // avaliação só aparece quando sinaliza algo (desconto real ou preço acima) — sem sinal, a linha some
   const acima = im.preco != null && im.valor_avaliacao && im.preco > im.valor_avaliacao
@@ -1505,10 +1749,13 @@ function cartao(im, faixas) {
   // fonte e "abrir no site" eram 2 elementos pra 1 ideia: a etiqueta da fonte agora é o próprio link
   const linkFonte = /^https:\/\//.test(im.link || "") ? im.link : null;
   const fonteTag = el(linkFonte ? "a" : "b", {
-    class: `fonte-tag fonte-${im.fonte}`, text: nomeFonte(im.fonte) + (linkFonte ? " ↗" : ""),
-    ...(linkFonte ? { href: im.link, target: "_blank", rel: "noopener noreferrer", title: `Abrir na ${nomeFonte(im.fonte)}` } : {}) });
+    class: `fonte-tag fonte-${im.fonte}`,
+    ...(linkFonte ? { href: im.link, target: "_blank", rel: "noopener noreferrer", title: `Abrir na ${nomeFonte(im.fonte)}` } : {}) },
+    marcaFonte(im.fonte), nomeFonte(im.fonte) + (linkFonte ? " ↗" : ""));
 
   const identidade = el("div", { class: "ct-identidade" },
+    el("span", { class: `ct-tipo cat-${ICONES_CATEGORIA[im.categoria] ? im.categoria : "outros"}`, "aria-hidden": "true" },
+      icone(ICONES_CATEGORIA[im.categoria] || ICONES_CATEGORIA.outros)),
     el("div", { class: "cartao-topo" },
       el("span", { class: "categoria" }, im.categoria || "?", el("span", { class: "tipo", text: im.tipo && im.tipo !== im.categoria ? ` · ${im.tipo}` : "" })),
       el("span", { class: "topo-sep", "aria-hidden": "true", text: "·" }),
@@ -1516,7 +1763,8 @@ function cartao(im, faixas) {
     el("div", { class: "local" }, el("a", { href: `#/imovel/${im.id}` }, tituloCaso(im.cidade),
       im.bairro ? el("span", { class: "bairro", text: ` · ${tituloCaso(im.bairro)}` }) : null)),
     el("div", { class: "endereco", title: im.endereco || "", text: im.endereco || "endereço não informado" }),
-    el("div", { class: "ct-modalidade", text: im.modalidade || "" }));
+    el("div", { class: "ct-modalidade", text: im.modalidade || "" }),
+    faixaPagamento(im));
 
   // "pontos" com linha suave entre eles, no lugar do bloco único de preço (brief 25/11)
   const areaDestaque = im.area_total ?? im.area_terreno ?? im.area_privativa;
@@ -1542,6 +1790,13 @@ function cartao(im, faixas) {
       el("small", { class: "rotulo-ponto", text: "Desconto" }),
       el("div", { class: "pt-valor-centro" },
         descontoValor,
+        // régua preço x avaliação: quanto do valor avaliado o lance mínimo representa (dado da fonte)
+        faixa && im.preco != null && im.valor_avaliacao
+          ? el("span", { class: `regua-desc tier-${faixa}`, role: "img",
+              "aria-label": `Lance mínimo é ${Math.round(im.preco / im.valor_avaliacao * 100)}% da avaliação`,
+              title: `Lance mínimo é ${Math.round(im.preco / im.valor_avaliacao * 100)}% da avaliação da fonte` },
+              el("span", { class: "regua-paga", style: `--paga:${Math.min(1, im.preco / im.valor_avaliacao).toFixed(3)}` }))
+          : null,
         acima != null ? el("small", { class: "legenda-ponto", text: "acima" }) : null)),
     el("div", { class: "pt pt-area" },
       el("small", { class: "rotulo-ponto", text: "Área total" }),
@@ -1554,7 +1809,13 @@ function cartao(im, faixas) {
       el("small", { class: "rotulo-ponto", text: "Próxima praça" }),
       im.proxima_praca
         ? el("div", { class: "valor num" }, icone(ICONES.calendario), " ", dataHora(im.proxima_praca).slice(0, 10))
-        : el("div", { class: "valor num", text: "—" }),
+        : el("div", { class: "valor sem-data", text: "sem data na fonte" }),
+      (() => {
+        const d = diasAte(im.proxima_praca);
+        if (d == null) return null;
+        return el("span", { class: "contagem-praca" + (d <= 3 ? " urgente" : d <= 10 ? " perto" : "") },
+          d === 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`);
+      })(),
       im.proxima_praca_valor != null
         ? el("small", { class: "legenda-ponto num", text: brl.format(im.proxima_praca_valor) }) : null));
 
@@ -1569,9 +1830,8 @@ function cartao(im, faixas) {
     identidade,
     precoBloco,
     acoes(im),
-    (im.alertas.length || im.leilao_encerrado || im.situacao === "saiu_da_lista" || selosPagamento(im).length) ? el("div", { class: "alertas", "aria-label": "Alertas" },
-      [...selosPagamento(im),
-       im.situacao === "saiu_da_lista" ? el("span", { class: "etiqueta-alerta", text: `Saiu da lista da ${nomeFonte(im.fonte)}` }) : null,
+    (im.alertas.length || im.leilao_encerrado || im.situacao === "saiu_da_lista") ? el("div", { class: "alertas", "aria-label": "Alertas" },
+      [im.situacao === "saiu_da_lista" ? el("span", { class: "etiqueta-alerta", text: `Saiu da lista da ${nomeFonte(im.fonte)}` }) : null,
        ...im.alertas.map((a) => el("span", { class: "etiqueta-alerta", text: ALERTAS[a] || a })),
        im.leilao_encerrado ? el("span", { class: "etiqueta-alerta", text: "Leilão já ocorreu" }) : null].filter(Boolean)) : null,
     (im.outros_anuncios || []).length ? el("div", { class: "tambem-em" }, el("span", { text: "Também anunciado em " }),
@@ -1580,17 +1840,6 @@ function cartao(im, faixas) {
       im.repetido_motivo === "endereco" ? el("small", { text: " (mesmo endereço; confirme)" }) : null) : null,
     im.nota && im.estagio !== "identificado" ? el("div", { class: "nota-triagem" }, el("b", { text: "Nota: " }), im.nota) : null);
   return card;
-}
-function selosPagamento(im) {
-  const s = [];
-  if (im.pg_financiamento === "permitido") s.push(el("span", { class: "etiqueta-ok", text: "✓ Financiamento" }));
-  if (im.pg_fgts === "permitido") s.push(el("span", { class: "etiqueta-ok", text: "✓ FGTS" }));
-  if (im.pg_parcelamento === "permitido") s.push(el("span", { class: "etiqueta-ok", text: "✓ Parcelado" }));
-  if (im.pg_somente_a_vista) s.push(el("span", { class: "etiqueta-alerta", text: "Só à vista" }));
-  else if (im.pg_financiamento === "nao_permitido") s.push(el("span", { class: "etiqueta-alerta", text: "Sem financiamento" }));
-  if ([im.pg_financiamento, im.pg_fgts, im.pg_parcelamento].includes("conflito"))
-    s.push(el("span", { class: "etiqueta-alerta", text: "Pagamento: fontes divergem" }));
-  return s;
 }
 function acoes(im) {
   const caixa = el("div", { class: "acoes" });
@@ -1656,13 +1905,31 @@ async function carimbarERecolher(card, para) {
     ], { duration: 180, easing: EASE_CHEGADA }).finished;
     card.animate([{ transform: "translateY(0)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }],
                  { duration: 120, easing: "ease-out" });                      // o "baque" do carimbo na folha
-    const cs = getComputedStyle(card), gap = parseFloat(getComputedStyle(card.parentElement).rowGap) || 0;
-    card.style.overflow = "hidden";
-    await card.animate([
-      { height: `${card.offsetHeight}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginBottom: "0px" },
-      { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", marginBottom: `${-gap}px` },
-    ], { duration: 200, delay: 140, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "backwards" }).finished;   // saída mais rápida que a chegada
+    // sai: só opacidade e escala (saída mais rápida que a chegada)
+    await card.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.98)" }],
+                       { duration: 140, delay: 140, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" }).finished;
+    await subirVizinhos(card);
   } catch (e) { /* animação interrompida: segue e remove do mesmo jeito */ }
+}
+/* FLIP: mede onde os cartões de baixo estão, tira o cartão do fluxo, mede de novo e anima só o
+   transform da diferença. Nada de altura/margem animadas: o layout é recalculado uma vez, não a cada quadro.
+   Só os que estão na tela se movem; o resto já vai para o lugar final. */
+async function subirVizinhos(card) {
+  const lista = card.parentElement;
+  const abaixo = [];
+  for (let n = card.nextElementSibling; n; n = n.nextElementSibling) {
+    const top = n.getBoundingClientRect().top;
+    if (top > innerHeight) break;
+    abaixo.push([n, top]);
+  }
+  card.style.display = "none";
+  if (!lista || !abaixo.length) return;
+  const movs = abaixo.map(([n, antes]) => {
+    const d = antes - n.getBoundingClientRect().top;
+    return d ? n.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0)" }],
+                         { duration: 240, easing: EASE_CHEGADA }).finished : null;
+  }).filter(Boolean);
+  await Promise.all(movs);
 }
 /* o cartão de baixo sobe e o mesmo botão para embaixo do ponteiro: um segundo clique rápido triaria o
    imóvel errado. Por 350ms o cartão que acabou de chegar não aceita clique. */
@@ -2097,9 +2364,10 @@ function painelImovel(d) {
     el("p", { class: "frase-imovel", text: frase }),
     el("div", { class: "fatos" },
       fato(im.leilao ? "Lance mínimo atual" : `Preço na ${nomeFonte(im.fonte)}`, im.preco == null ? "-" : rs(im.preco), "é o ponto de partida do lance"),
-      fato(`Avaliação da ${nomeFonte(im.fonte)}`, im.valor_avaliacao == null ? "-" : rs(im.valor_avaliacao), acima != null ? `preço ${pct.format(acima)}% acima dela` : "não é valor de mercado", acima != null ? "aviso" : ""),
-      fato("Área privativa", m2(im.area_privativa) || "-"),
-      fato("Área do terreno", m2(im.area_terreno) || "-")),
+      fato(`Avaliação da ${nomeFonte(im.fonte)}`, im.valor_avaliacao == null ? "-" : rs(im.valor_avaliacao), acima != null ? `preço ${pct.format(acima)}% acima dela` : "não é valor de mercado", acima != null ? "fato-aviso" : ""),
+      fato("Área privativa", m2(im.area_privativa) || "não informada", null, im.area_privativa ? "" : "fato-vazio"),
+      fato("Área do terreno", m2(im.area_terreno) || "não informada", null, im.area_terreno ? "" : "fato-vazio")),
+    historicoPreco(d),
     im.leilao ? blocoLeilao(im) : null,
     im.situacao === "saiu_da_lista" ? el("div", { class: "alertas-ficha" }, el("b", { text: `Saiu da lista da ${nomeFonte(im.fonte)}: ` }),
       `não aparece na lista desde ${dataBR(im.ultima_vez)}. Pode estar em disputa ou com proposta em análise; confira a situação abaixo ou na página da fonte.`) : null,
@@ -2132,19 +2400,28 @@ function provaPagamento(d, e) {
 function blocoPagamento(d) {
   const pg = d.pagamento; if (!pg) return null;
   const algum = pg.condicoes.some((c) => c.valor !== "nao_informado") || pg.restricoes.length;
-  const linhas = pg.condicoes.map((c) => {
-    const [cls, txt] = PG_VALOR[c.valor] || PG_VALOR.nao_informado;
-    return el("div", { class: "pg-linha" },
-      el("div", {}, el("b", { text: c.rotulo }), el("div", {}, el("span", { class: cls, text: txt }))),
+  // as 4 condições lado a lado, cada uma com o seu estado; o trecho que prova vem logo abaixo
+  const tiles = el("div", { class: "pg-tiles" }, pg.condicoes.map((c) => {
+    const e = PG_ESTADO[c.valor] || { classe: "ni", sinal: "–" };
+    const [, txt] = PG_VALOR[c.valor] || PG_VALOR.nao_informado;
+    const origem = c.valor !== "nao_informado" && c.origem ? ((pg.origens || {})[c.origem] || c.origem) : null;
+    return el("div", { class: `pg-tile pg-${e.classe}` },
+      el("span", { class: "pg-tile-sinal", "aria-hidden": "true", text: e.sinal }),
+      el("b", { text: c.rotulo }), el("span", { class: "pg-tile-valor", text: txt }),
+      origem ? el("small", { text: `segundo ${origem}` }) : null);
+  }));
+  const linhas = pg.condicoes.filter((c) => (c.evidencias || []).length || (c.divergencias || []).length).map((c) =>
+    el("div", { class: "pg-linha" },
+      el("b", { text: c.rotulo }),
       el("div", {}, ...(c.evidencias || []).slice(0, 2).map((e) => provaPagamento(d, e)),
         ...(c.divergencias || []).slice(0, 1).map((e) => el("div", { class: "dica" },
-          e.origem === c.origem ? "A condição geral do leilão diz outra coisa: " : "Outra fonte diz outra coisa: ", provaPagamento(d, e)))));
-  });
+          e.origem === c.origem ? "A condição geral do leilão diz outra coisa: " : "Outra fonte diz outra coisa: ", provaPagamento(d, e))))));
   return el("div", { class: "pag-fonte" },
     el("div", { class: "pf-topo" }, el("b", { text: "Condições de pagamento" }),
       pg.somente_a_vista ? el("span", { class: "etiqueta-alerta", text: "Exige pagamento à vista" }) : null,
       el("span", { class: "dica", text: algum ? "só o que está escrito na fonte" : "a fonte não diz nada sobre pagamento" })),
-    algum ? el("div", { class: "pg-cond" }, linhas) : null,
+    tiles,
+    linhas.length ? el("div", { class: "pg-cond" }, linhas) : null,
     pg.restricoes.length ? el("details", {}, el("summary", { text: `Restrições e exigências (${pg.restricoes.length})` }),
       el("div", { class: "pg-cond" }, pg.restricoes.slice(0, 8).map((e) => provaPagamento(d, e)))) : null);
 }
@@ -2170,12 +2447,38 @@ function blocoPaginaFonte(d) {
       el("ul", {}, [...p.formas, ...p.despesas].map((t) => el("li", { text: t })))) : null,
     msg);
 }
+/* "agora" no horário local, no mesmo formato das datas das praças (AAAA-MM-DDTHH:MM) */
+function agoraLocalIso() {
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+/* trilha das praças: as praças em ordem, com "hoje" no meio e a próxima destacada com a contagem de dias */
+function trilhaPracas(L) {
+  const agora = agoraLocalIso();
+  const pontos = L.pracas.map((p) => ({ p, passou: !!(p.data && p.data < agora) }));
+  const proxima = pontos.find((x) => x.p.data && !x.passou);
+  const itens = [...pontos];
+  const i = itens.findIndex((x) => !x.passou);
+  itens.splice(i === -1 ? itens.length : i, 0, { hoje: true });
+  return el("ol", { class: "trilha-pracas num", "aria-label": "Praças do leilão" }, itens.map((x, k) => {
+    const passouTrecho = k > 0 && (x.hoje || x.passou);        // o trecho que chega até este ponto já ficou para trás
+    if (x.hoje) return el("li", { class: "tp-hoje" + (passouTrecho ? " tp-andou" : "") },
+      el("span", { class: "tp-no", "aria-hidden": "true" }), el("b", { text: "Hoje" }),
+      el("span", { text: new Date().toLocaleDateString("pt-BR") }));
+    const p = x.p, dias = x === proxima ? diasAte(p.data) : null;
+    return el("li", { class: "tp-praca" + (x.passou ? " passou" : "") + (x === proxima ? " proxima" : "") + (passouTrecho ? " tp-andou" : "") },
+      el("span", { class: "tp-no", "aria-hidden": "true" }),
+      el("b", { text: L.pracas.length > 1 ? `${p.numero}ª praça` : "Praça única" }),
+      el("span", { text: dataHora(p.data) }),
+      el("strong", { text: p.valor == null ? "-" : rs(p.valor) }),
+      x.passou ? el("small", { text: "já passou" })
+        : dias != null ? el("span", { class: "contagem-praca" + (dias <= 3 ? " urgente" : dias <= 10 ? " perto" : "") },
+            dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`) : null);
+  }));
+}
 function blocoLeilao(im) {
-  const L = im.leilao, agora = new Date().toISOString().slice(0, 16);
-  const pracas = el("ol", { class: "pracas num" }, L.pracas.map((p) => el("li", { class: p.data && p.data < agora ? "passou" : "" },
-    el("b", { text: L.pracas.length > 1 ? `${p.numero}ª praça` : "Praça única" }),
-    el("span", { text: dataHora(p.data) }), el("span", { text: p.valor == null ? "-" : rs(p.valor) }),
-    p.data && p.data < agora ? el("small", { text: "já passou" }) : null)));
+  const L = im.leilao;
+  const pracas = L.pracas.length ? trilhaPracas(L) : null;
   const linhas = [["Tipo", L.tipo_venda], ["Vendedor (comitente)", L.comitente], ["Leiloeiro", L.leiloeiro],
     ["Leilão / lote", [L.leilao, L.lote].filter(Boolean).join(" · ")], ["Processo", L.processo], ["Vara", L.vara],
     ["Ocupação", L.ocupacao], ["Matrícula", [L.matricula, L.cartorio].filter(Boolean).join(" · ")],
@@ -2186,6 +2489,35 @@ function blocoLeilao(im) {
     el("p", { class: "nota-fonte", text: `Dados como publicados pela ${nomeFonte(im.fonte)}. Confira no edital.` }));
 }
 
+/* preço ao longo do tempo: degraus a cada mudança registrada nas coletas (tabela historico) */
+function historicoPreco(d) {
+  const im = d.imovel;
+  const mud = d.historico.filter((h) => h.evento === "alterado" && h.campo === "preco" && !isNaN(Number(h.valor_novo)))
+    .sort((a, b) => (a.quando < b.quando ? -1 : 1));
+  if (!mud.length) return el("p", { class: "hist-preco vazio" }, icone(ICONES.calendario),
+    ` Preço sem mudança desde ${dataBR(im.primeira_vez)}, quando o imóvel apareceu pela primeira vez.`);
+  const pts = [{ q: im.primeira_vez, v: Number(mud[0].valor_antigo) }, ...mud.map((h) => ({ q: h.quando, v: Number(h.valor_novo) }))]
+    .filter((p) => p.q && isFinite(p.v) && p.v > 0);
+  if (pts.length < 2) return null;
+  const W = 280, H = 56, P = 4, vs = pts.map((p) => p.v), min = Math.min(...vs), max = Math.max(...vs);
+  const t0 = new Date(pts[0].q).getTime(), t1 = Math.max(Date.now(), new Date(pts[pts.length - 1].q).getTime() + 1);
+  const x = (q) => P + (new Date(q).getTime() - t0) / (t1 - t0) * (W - 2 * P);
+  const y = (v) => max === min ? H / 2 : P + (max - v) / (max - min) * (H - 2 * P);
+  let dPath = `M${x(pts[0].q).toFixed(1)},${y(pts[0].v).toFixed(1)}`;
+  for (const p of pts.slice(1)) dPath += ` H${x(p.q).toFixed(1)} V${y(p.v).toFixed(1)}`;
+  dPath += ` H${(W - P).toFixed(1)}`;
+  const ini = pts[0].v, fim = pts[pts.length - 1].v, varPct = (fim / ini - 1) * 100;
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "hist-svg"); svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `<path d="${dPath}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" pathLength="1"/>` +
+    pts.map((p) => `<circle cx="${x(p.q).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3"/>`).join("");
+  return el("div", { class: "hist-preco" + (varPct < 0 ? " caiu" : varPct > 0 ? " subiu" : "") },
+    el("div", { class: "hp-texto" },
+      el("small", { text: `Preço desde ${dataBR(pts[0].q)}` }),
+      el("b", { class: "num" }, `${rs(ini)} → ${rs(fim)}`),
+      el("span", { class: "hp-var num", text: `${varPct > 0 ? "+" : ""}${pct.format(varPct)}% em ${pts.length - 1} ${pts.length - 1 === 1 ? "mudança" : "mudanças"}` })),
+    svg);
+}
 function linhaDoTempo(d) {
   const eventos = [];
   for (const h of d.historico) {
@@ -2389,12 +2721,32 @@ function resumoInvestigacao(d) {
   return caixa;
 }
 function atualizarResumoAcoes() { const r = $("inv-resumo"); if (r && r._atualizar) r._atualizar(); }
+const COR_STATUS = { ok: "var(--sucesso)", atencao: "var(--alerta-borda)", impeditivo: "var(--erro)", nao_se_aplica: "var(--neutro)", pendente: "var(--borda)" };
+/* um ícone por assunto do checklist: aparece no selo enquanto o item não foi conferido */
+const ICONES_ITEM = {
+  leilao: '<path d="m13.5 4.5 6 6-2 2-6-6z"/><path d="M12.5 8.5 5 16l3 3 7.5-7.5M4 20.5h9"/>',
+  edital: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>',
+  matricula: '<path d="M5 6.5a2 2 0 0 1 2-2h11v13H7a2 2 0 0 0-2 2z"/><path d="M5 19.5a2 2 0 0 0 2 1h11v-3M9 8.5h5"/>',
+  ocupacao: '<path d="M6.5 20.5v-16h9v16M4 20.5h14"/><path d="M12.5 12.5h.5"/>',
+  iptu: '<path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"/><path d="M9 8h6M9 11.5h6M9 15h3"/>',
+  condominio: '<path d="M4 20.5v-11l5-3v14M9 20.5v-16l11 4v12M3 20.5h18M12.5 10.5h2M12.5 14h2"/>',
+  vistoria: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+};
 function atualizarProgresso() {
   const d = fichaEstado.dados, alvo = $("inv-progresso"); if (!alvo) return;
   const inv = d.investigacao, n = inv.length, feitos = inv.filter((i) => i.status !== "pendente").length;
+  // anel: um trecho por item (com 3° de folga entre eles), na cor do estado; o que falta fica na cor da borda
+  const passo = 360 / n, cor = (s) => COR_STATUS[s] || "var(--borda)";
+  const fatias = inv.map((i, k) => `${cor(i.status)} ${(k * passo + 1.5).toFixed(1)}deg ${((k + 1) * passo - 1.5).toFixed(1)}deg, transparent 0 ${((k + 1) * passo + 1.5).toFixed(1)}deg`).join(", ");
+  const conta = (s) => inv.filter((i) => i.status === s).length;
+  const legenda = [["ok", "OK"], ["atencao", "atenção"], ["impeditivo", "impeditivo"], ["nao_se_aplica", "N/A"], ["pendente", "falta conferir"]]
+    .filter(([s]) => conta(s)).map(([s, rot]) => el("span", {}, el("i", { style: `background:${cor(s)}` }), `${conta(s)} ${rot}`));
   alvo.replaceChildren(
-    el("div", { class: "barra-prog", role: "img", "aria-label": `${feitos} de ${n} conferidos` }, inv.map((i) => el("i", { class: i.status }))),
-    el("span", { class: "num", text: feitos === n ? "Checklist completo" : `${feitos} de ${n} conferidos` }));
+    el("div", { class: "anel-prog", role: "img", "aria-label": `${feitos} de ${n} conferidos`, style: `background:conic-gradient(${fatias})` },
+      el("b", { text: `${feitos}/${n}` })),
+    el("div", { class: "prog-texto" },
+      el("b", { text: feitos === n ? "Checklist completo" : `${feitos} de ${n} conferidos` }),
+      el("div", { class: "prog-legenda" }, ...legenda)));
   atualizarStatusAbas();           // também atualiza a faixa de veredito e a barra fixa (ff-prog)
   atualizarResumoAcoes();
 }
@@ -2467,7 +2819,7 @@ function linhaItem(d, it) {
   }
   nota.addEventListener("change", () => salvar(atual.status, nota.value.trim()));
   const cab = el("div", { class: "inv-item-cab", "aria-expanded": "false", onclick: () => alternarItem(item) },
-    el("span", { class: "seta", "aria-hidden": "true" }), el("i", { class: "ponto", "aria-hidden": "true" }),
+    el("span", { class: "seta", "aria-hidden": "true" }), el("i", { class: "ponto", "aria-hidden": "true" }, icone(ICONES_ITEM[it.item] || ICONES_ITEM.edital)),
     el("span", { class: "rot" }, el("b", { text: it.rotulo }), s ? el("small", { text: s.resumo }) : null),
     estado, aceitar);
   const temParecer = !!lerParecer(d), achados = ((d.achados || {})[it.item] || []).length;
@@ -3296,10 +3648,12 @@ function desenharResultado(r) {
       el("span", {}, "parcela ", el("b", { text: mesma ? rs(f.parcela_1) : `${rs(f.parcela_1)} → ${rs(f.parcela_ultima)}` }), "/mês"),
       v.saldo_devedor_na_venda ? el("span", {}, "saldo na venda ", el("b", { text: rs(v.saldo_devedor_na_venda) })) : null));
   }
+  partes.push(barraDinheiro(r));
   if (r.lance_maximo != null) {
     const folga = r.lance_maximo - p.lance;
     partes.push(el("div", { class: "pode-dar" }, el("small", { text: "Pode dar até" }), el("b", { class: "num", text: rs(r.lance_maximo) }),
-      el("span", { class: "num", text: `de lance para ganhar ${pct.format(p.meta_roi_pct)}%. ` + (folga >= 0 ? `Sobra ${rs(folga)} acima do lance de ${rs(p.lance)}.` : `Seu lance está ${rs(-folga)} acima disso.`) })));
+      el("span", { class: "num", text: `de lance para ganhar ${pct.format(p.meta_roi_pct)}%. ` + (folga >= 0 ? `Sobra ${rs(folga)} acima do lance de ${rs(p.lance)}.` : `Seu lance está ${rs(-folga)} acima disso.`) })),
+      reguaLance(r));
   } else if (p.meta_roi_pct != null) {
     partes.push(el("div", { class: "pode-dar ruim" }, el("b", { text: "Meta fora de alcance" }), el("span", { text: "Nem com lance mínimo esse retorno é atingido com estes custos." })));
   } else {
@@ -3321,6 +3675,48 @@ function desenharResultado(r) {
   contarAte(alvo.querySelector(".lucro b"), antes.lucro, agora.lucro);
   contarAte(alvo.querySelector(".pode-dar b.num"), antes.lance, agora.lance);
   fichaEstado.numerosSim = agora;
+}
+/* para onde vai o dinheiro da venda: uma barra só, cada custo um trecho, o lucro em verde no fim.
+   Com prejuízo, os custos passam da marca da venda e o excesso fica em vermelho. Conta fixa, mesmos números do extrato. */
+function barraDinheiro(r) {
+  const p = r.premissas, v = r.venda, e = r.etapas, f = r.financiamento;
+  const trechos = [
+    [f ? "Entrada" : "Lance", f ? f.valor_entrada : p.lance, "#3A4270"],
+    ["Taxas da compra", e.taxas_compra, "#8C6A4A"],
+    [f ? "Custos e parcelas" : "Custos até vender", e.ate_vender, "#B8A27F"],
+    ["Saldo devedor", v.saldo_devedor_na_venda, "#62666E"],
+    ["Corretagem e imposto", (v.corretagem || 0) + (v.ir || 0), "#A9ACA6"],
+  ].filter(([, x]) => x > 0);
+  const custos = trechos.reduce((s, [, x]) => s + x, 0);
+  const lucro = Math.max(0, v.lucro), total = Math.max(custos + lucro, v.valor_venda, 1);
+  const seg = ([rot, x, cor]) => el("span", { class: "bd-seg", style: `flex-grow:${x};background:${cor}`, title: `${rot}: ${rs(x)}` });
+  return el("div", { class: "barra-dinheiro" + (fichaEstado.numerosSim ? "" : " entra") },   // anima só na primeira conta, não a cada tecla
+    el("small", { text: `Para onde vão os ${rs(v.valor_venda)} da venda` }),
+    el("div", { class: "bd-trilho", role: "img", "aria-label": trechos.map(([rot, x]) => `${rot} ${rs(x)}`).join(", ") + (lucro ? `, lucro ${rs(lucro)}` : `, prejuízo ${rs(-v.lucro)}`) },
+      ...trechos.map(seg),
+      lucro ? el("span", { class: "bd-seg bd-lucro", style: `flex-grow:${lucro}`, title: `Lucro: ${rs(lucro)}` }) : null,
+      v.lucro < 0 ? el("span", { class: "bd-venda", style: `left:${(v.valor_venda / total * 100).toFixed(1)}%`, title: "Valor da venda" }) : null),
+    el("ul", { class: "bd-legenda" },
+      ...trechos.map(([rot, x, cor]) => el("li", {}, el("i", { style: `background:${cor}` }), rot, el("b", { class: "num", text: rs(x) }))),
+      el("li", { class: v.lucro < 0 ? "ruim" : "bom" }, el("i", {}), v.lucro < 0 ? "Prejuízo" : "Lucro", el("b", { class: "num", text: rs(Math.abs(v.lucro)) }))));
+}
+/* régua do lance: do lance mínimo ao máximo que ainda cumpre a meta, com o seu lance marcado */
+function reguaLance(r) {
+  const min = (fichaEstado.dados && fichaEstado.dados.imovel.preco) || null, seu = r.premissas.lance, max = r.lance_maximo;
+  if (!min || max == null || !seu) return null;
+  const lo = Math.min(min, seu, max) * .94, hi = Math.max(min, seu, max) * 1.06, pos = (x) => ((x - lo) / (hi - lo) * 100).toFixed(1);
+  const fora = seu > max;
+  return el("div", { class: "regua-lance" + (fora ? " fora" : ""), role: "img",
+      "aria-label": `Lance mínimo ${rs(min)}, seu lance ${rs(seu)}, máximo para a meta ${rs(max)}` },
+    el("div", { class: "rl-trilho" },
+      max > min ? el("span", { class: "rl-zona", style: `left:${pos(min)}%;width:${(pos(max) - pos(min)).toFixed(1)}%` }) : null,
+      el("span", { class: "rl-marca rl-min", style: `left:${pos(min)}%` }),
+      el("span", { class: "rl-marca rl-max", style: `left:${pos(max)}%` }),
+      el("span", { class: "rl-seu", style: `left:${pos(seu)}%` })),
+    el("div", { class: "rl-rotulos num" },
+      el("span", {}, "mínimo ", el("b", { text: rs(min) })),
+      el("span", { class: "rl-r-seu" }, "seu lance ", el("b", { text: rs(seu) })),
+      el("span", {}, "máximo ", el("b", { text: rs(max) }))));
 }
 /* conta do valor anterior até o novo (380ms, desacelerando) e acende o número; sem anterior, só mostra */
 function contarAte(elemento, de, para) {
@@ -3433,14 +3829,32 @@ let timerColetas = null;
 function pararPollingColetas() { clearInterval(timerColetas); timerColetas = null; }
 function seloColeta(status) {
   const texto = { ok: "OK", erro: "Erro", rodando: "Rodando…" }[status] || "Nunca rodou";
-  return el("span", { class: `selo-coleta ${status || "nunca"}`, text: texto });
+  const sinal = { ok: "✓", erro: "✕", nunca: "–" }[status || "nunca"];
+  return el("span", { class: `selo-coleta ${status || "nunca"}` },
+    status === "rodando" ? el("i", { class: "sc-gira", "aria-hidden": "true" }) : el("i", { "aria-hidden": "true", text: sinal }), texto);
 }
-function cardColeta(fonteNome, escopoPadrao, status, rodando, destaque) {
+/* tendência: novos (para cima) e saídos (para baixo) nas últimas execuções da fonte; erro vira um ponto vermelho */
+function tendenciaColeta(hist) {
+  const runs = hist.slice(0, 14).reverse();
+  if (runs.length < 2) return null;
+  const max = Math.max(1, ...runs.map((r) => Math.max(r.novos || 0, r.saidos || 0)));
+  const alt = (v) => `${Math.max(v ? 8 : 0, Math.round((v || 0) / max * 100))}%`;
+  return el("div", { class: "tend" },
+    el("div", { class: "tend-cab" }, el("small", { text: `Últimas ${runs.length} execuções` }),
+      el("span", {}, el("i", { class: "t-leg-novo" }), "novos ", el("i", { class: "t-leg-saiu" }), "saíram")),
+    el("div", { class: "tend-colunas", role: "img",
+        "aria-label": runs.map((r) => `${dataHoraBR(r.iniciada_em)}: ${r.status === "erro" ? "erro" : `${r.novos ?? 0} novos, ${r.saidos ?? 0} saíram`}`).join("; ") },
+      ...runs.map((r) => el("span", { class: "t-col" + (r.status === "erro" ? " erro" : ""),
+          title: `${dataHoraBR(r.iniciada_em)} · ${r.status === "erro" ? "erro" : `${r.novos ?? 0} novos, ${r.saidos ?? 0} saíram`}` },
+        el("i", { class: "t-novo", style: `height:${r.status === "erro" ? 0 : alt(r.novos)}` }),
+        el("i", { class: "t-saiu", style: `height:${r.status === "erro" ? 0 : alt(r.saidos)}` })))));
+}
+function cardColeta(fonteNome, escopoPadrao, status, rodando, destaque, hist) {
   const escopoTxt = escopoPadrao === "todos" ? "todos os sites" : escopoPadrao;
   const st = rodando ? "rodando" : status?.status;
   return el("div", { class: "coleta-card" },
     el("div", { class: "ck-topo" },
-      el("span", { class: "ck-fonte", text: `${NOMES_FONTE_JOB[fonteNome]} · ${escopoTxt}` }),
+      el("span", { class: "ck-fonte" }, marcaFonte(fonteNome, 18), `${NOMES_FONTE_JOB[fonteNome]} · ${escopoTxt}`),
       seloColeta(st)),
     status ? el("div", { class: "ck-quando", text: `última execução: ${dataHoraBR(status.concluida_em || status.iniciada_em)} (${status.origem === "manual" ? "manual" : "automática"})` }) : null,
     status ? el("div", { class: "ck-numeros" },
@@ -3449,6 +3863,7 @@ function cardColeta(fonteNome, escopoPadrao, status, rodando, destaque) {
       el("div", { class: "ck-num" }, el("b", { class: "num", text: status.saidos ?? "—" }), el("small", { text: "saíram" })),
       el("div", { class: "ck-num" }, el("b", { class: "num", text: status.avisos ?? "—" }), el("small", { text: "avisos" }))) : null,
     status?.erro ? el("div", { class: "ck-erro", text: status.erro }) : null,
+    tendenciaColeta(hist || []),
     /* um selo por tela (DESIGN.md): só a fonte que mais precisa de atenção fica com o botão
        preenchido; as outras ficam secundárias (achado da auditoria 03/12) */
     el("button", { type: "button", class: "btn" + (destaque ? " btn-primario" : ""), disabled: rodando,
@@ -3469,7 +3884,7 @@ function fonteQuePrecisaAtencao(d) {
 function linhaHistorico(h) {
   return el("tr", {},
     el("td", { class: "num", text: dataHoraBR(h.iniciada_em) }),
-    el("td", { text: NOMES_FONTE_JOB[h.fonte] || h.fonte }),
+    el("td", {}, marcaFonte(h.fonte), NOMES_FONTE_JOB[h.fonte] || h.fonte),
     el("td", { text: h.escopo === "todos" ? "todos os sites" : h.escopo }),
     el("td", { text: h.origem === "manual" ? "Manual (tela)" : "Automática (cron/terminal)" }),
     el("td", {}, seloColeta(h.status)),
@@ -3478,11 +3893,12 @@ function linhaHistorico(h) {
     el("td", { class: "num", text: h.saidos ?? "—" }),
     el("td", { class: "num", text: h.avisos ?? "—" }));
 }
-function renderColetas(d) {
+function renderColetas(d, animar = true) {
   const destaque = fonteQuePrecisaAtencao(d);
   const cards = Object.keys(NOMES_FONTE_JOB).map((f) =>
-    cardColeta(f, d.escopo_job[f], d.status[f], d.rodando.includes(f), f === destaque));
+    cardColeta(f, d.escopo_job[f], d.status[f], d.rodando.includes(f), f === destaque, d.historico.filter((h) => h.fonte === f)));
   $("coletas-cards").replaceChildren(...cards);
+  $("coletas-cards").classList.toggle("anima", animar);   // o polling (a cada 3s) não reanima as colunas
   const corpo = $("coletas-tabela-corpo");
   if (!d.historico.length) {
     corpo.replaceChildren(el("tr", {}, el("td", { class: "coletas-vazio", colspan: "9", text: "Nenhuma execução registrada ainda." })));
@@ -3499,7 +3915,7 @@ async function carregarColetas() {
       if (location.hash !== "#/coletas") return pararPollingColetas();
       try {
         const novo = await api("/api/coletas");
-        renderColetas(novo);
+        renderColetas(novo, false);
         if (!novo.rodando.length) pararPollingColetas();
       } catch (e) { /* próxima tentativa resolve */ }
     }, 3000);
@@ -3656,7 +4072,7 @@ async function mostrarPasso(n) {
     el("div", { class: "tour-pontos", "aria-hidden": "true" }, PASSOS.map((_, i) => el("i", { class: i === n ? "atual" : i < n ? "feito" : "" }))),
     el("h2", { id: "tour-titulo", text: p.titulo }),
     el("p", { text: p.texto() }),
-    p.extra ? p.extra() : null,
+    ...(p.extra ? [p.extra()].filter(Boolean) : []),      // replaceChildren escreveria "null" na tela
     el("div", { class: "tour-acoes" },
       n > 0 ? el("button", { type: "button", class: "btn", text: "Anterior", onclick: () => mostrarPasso(n - 1) }) : el("span"),
       el("button", { type: "button", class: "btn btn-primario", id: "tour-proximo", text: ultimo ? "Começar" : n === 0 ? "Mostrar o caminho" : "Próximo",
@@ -3671,15 +4087,16 @@ function posicionarTour() {
   const d = $("tour-destaque"), b = $("tour-balao"), m = 8;
   if (!tour.alvo) {
     d.hidden = true; $("tour-bloqueio").classList.add("escuro");
-    b.classList.add("centro"); b.style.top = b.style.left = ""; return;
+    b.classList.add("centro"); b.style.translate = ""; return;
   }
   $("tour-bloqueio").classList.remove("escuro"); b.classList.remove("centro");
   const r = tour.alvo.getBoundingClientRect();
   const top = Math.max(r.top - m, 4), alt = Math.min(r.bottom + m, innerHeight - 4) - top;
-  Object.assign(d.style, { top: `${top}px`, left: `${Math.max(r.left - m, 4)}px`,
-    width: `${Math.min(r.width + 2 * m, innerWidth - 8)}px`, height: `${Math.max(alt, 24)}px` });
+  // posição por translate (sem top/left animados); na primeira aparição vai direto ao lugar, sem deslizar do canto
+  semTransicaoSe(d, d.hidden, () => Object.assign(d.style, { translate: `${Math.max(r.left - m, 4)}px ${top}px`,
+    width: `${Math.min(r.width + 2 * m, innerWidth - 8)}px`, height: `${Math.max(alt, 24)}px` }));
   d.hidden = false;
-  if (innerWidth <= 560) { b.style.top = b.style.left = ""; return; }   // no celular o balão fica preso embaixo (CSS)
+  if (innerWidth <= 560) { b.style.translate = ""; return; }   // no celular o balão fica preso embaixo (CSS)
   const bw = b.offsetWidth, bh = b.offsetHeight, gap = 14;
   let y, x;
   if (r.right + gap + bw < innerWidth - 8 && r.width < innerWidth * .55) {          // ao lado direito
@@ -3691,7 +4108,11 @@ function posicionarTour() {
     y = r.bottom + gap + bh < innerHeight ? r.bottom + gap : Math.max(12, r.top - gap - bh);
     if (y + bh > innerHeight - 12) y = innerHeight - bh - 12;
   }
-  b.style.left = `${x}px`; b.style.top = `${y}px`;
+  semTransicaoSe(b, !b.style.translate, () => { b.style.translate = `${x}px ${y}px`; });
+}
+function semTransicaoSe(elm, cond, aplicar) {
+  if (!cond) return aplicar();
+  elm.classList.add("sem-transicao"); aplicar(); void elm.offsetWidth; elm.classList.remove("sem-transicao");
 }
 
 $("btn-tour").addEventListener("click", iniciarTour);
