@@ -886,12 +886,115 @@
   .premissa .rot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
   .exemplo { font-size: 11px; font-weight: 650; color: var(--alerta); background: var(--alerta-fundo); border-radius: 4px; padding: 0 5px; }
   .premissa .explica { grid-column: 1 / -1; color: var(--texto-2); font-size: 12.5px; background: #f6f7f5; border-radius: 6px; padding: 6px 10px; }
+  /* simular (04/12): a conta em 3 etapas, cada campo com o seu valor em R$ ao lado */
+  /* troca de visão: duas metades da largura toda, cada uma diz o que mostra */
+  /* troca de visão (v3, 04/12): abas de texto com ícone, sem fundo, sublinhado em tinta que desliza (mesmo estilo das abas da Fila) */
+  .sub-abas { position: relative; display: flex; gap: 28px; margin: -6px 0 24px; border-bottom: 1px solid var(--borda); }
+  .sub-aba { appearance: none; border: 0; background: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+             padding: 12px 2px 13px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--texto-3);
+             transition: color var(--t-toque) var(--ease-saida); }
+  .sub-aba .icone { width: 18px; height: 18px; vertical-align: 0; }
+  .sub-aba:hover { color: var(--texto-2); }
+  .sub-aba[aria-selected="true"] { color: var(--texto); }
+  .sub-indicador { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; border-radius: 2px; background: var(--texto); pointer-events: none; }
+  .sub-indicador.pronto { transition: transform 320ms var(--ease-chegada), width 320ms var(--ease-chegada); }
+  .etapas-conta { margin-top: 26px; display: grid; gap: 14px; }
+  .etapas-cab { display: grid; gap: 2px; }
+  .etapas-cab b { font-size: 15.5px; }
+  .etapas-cab .dica { font-size: 12.5px; color: var(--texto-3); }
+  .etapa-conta { border: 1px solid var(--borda); border-radius: 10px; background: var(--superficie); padding: 6px 14px 10px; }
+  .etapa-conta h4 { display: flex; align-items: center; gap: 10px; margin: 0 -14px 4px; padding: 8px 14px 10px; border-bottom: 1px solid var(--borda); font-size: 14.5px; }
+  .etapa-conta .en { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+                     background: var(--destaque-claro); color: var(--destaque-escuro); flex: none; }
+  .etapa-conta .et { flex: 1; }
+  .etapa-conta .es { font-size: 14px; font-weight: 700; color: var(--texto); }
+  .etapa-conta .premissa { grid-template-columns: minmax(0, 1fr) 132px minmax(118px, auto); }
+  .etapa-conta .premissa select.campo { width: 100%; font-size: 13.5px; padding: 6px 8px; }
+  .etapa-conta .premissa.larga select.campo { grid-column: 2 / -1; max-width: 260px; }
+  .conv { font-size: 12.5px; color: var(--texto-3); text-align: right; white-space: nowrap; }
+  .fin-simples { margin: 4px 0 6px; padding: 4px 12px 8px; border-radius: 8px; background: #F6F4EE; border: 1px dashed var(--borda-forte); }
+  .fin-mais summary { cursor: pointer; font-size: 13px; color: var(--texto-2); padding: 6px 0 2px; }
+  @media (max-width: 640px) {
+    .etapa-conta .premissa { grid-template-columns: minmax(0, 1fr) 120px; }
+    .etapa-conta .premissa .conv { grid-column: 1 / -1; text-align: left; }
+  }
+  /* retorno no tempo: linha do tempo da operação + curva do retorno (04/12, v2) */
+  .sim-tempo { display: grid; gap: 22px; }
+  .bloco-ret h4 { margin: 0 0 12px; font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .bloco-ret h4 .dica { font-size: 13px; font-weight: 500; color: var(--texto-3); }
+  .linha-op { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .linha-op li { position: relative; display: grid; gap: 3px; align-content: start; padding: 26px 14px 0 0; }
+  .linha-op li::before { content: ""; position: absolute; top: 7px; left: 0; right: 0; height: 2px; background: var(--borda-forte); }
+  .linha-op li:last-child::before { right: auto; width: 0; }
+  .linha-op li.lo-mes::before { background: repeating-linear-gradient(90deg, var(--bronze) 0 6px, transparent 6px 10px); }
+  .lo-no { position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--superficie); border: 3px solid var(--bronze); z-index: 1; }
+  .lo-entra .lo-no { border-color: var(--sucesso); background: var(--sucesso); box-shadow: 0 0 0 4px var(--sucesso-claro); }
+  .linha-op small { font-size: 12px; color: var(--texto-3); font-weight: 600; }
+  .linha-op b { font-size: 17px; font-weight: 700; color: var(--bronze-escuro); }
+  .lo-entra b { color: var(--sucesso); }
+  .linha-op span { font-size: 12px; color: var(--texto-3); line-height: 1.35; }
+  .faixa-ret { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--borda); }
+  .faixa-ret .st { display: grid; gap: 2px; padding: 12px 16px; }
+  .faixa-ret .st + .st { border-left: 1px solid var(--borda); }
+  .faixa-ret small { font-size: 11.5px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; }
+  .faixa-ret b { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--texto); }
+  .faixa-ret .bom b { color: var(--sucesso); } .faixa-ret .ruim b { color: var(--erro); }
+  .graf { width: 100%; height: auto; display: block; overflow: visible; }
+  .graf text { font-family: var(--sans); font-size: 11.5px; fill: var(--texto-3); }
+  .graf .rot-y { text-anchor: end; font-family: var(--mono); font-size: 11px; }
+  .graf .rot-x { text-anchor: middle; }
+  .graf .rot-x.forte { fill: var(--destaque-escuro); font-weight: 700; }
+  .graf .rot-fim { text-anchor: end; font-size: 11px; }
+  .graf-ret .grade { stroke: var(--borda); stroke-width: 1; }
+  .graf-ret .zero { stroke: var(--texto-3); stroke-width: 1; stroke-dasharray: 4 4; }
+  .graf-ret .area-pos { fill: var(--bronze); opacity: .09; } .graf-ret .area-neg { fill: var(--erro); opacity: .12; }
+  .graf-ret .linha-pos, .graf-ret .linha-neg { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .graf-ret .linha-pos { stroke: var(--destaque); } .graf-ret .linha-neg { stroke: var(--erro); }
+  .graf-ret .guia-prazo { stroke: var(--destaque); stroke-width: 1; stroke-dasharray: 2 3; opacity: .6; }
+  .graf-ret .p-prazo { fill: var(--destaque); stroke: var(--superficie); stroke-width: 3; }
+  .graf-ret .rot-prazo { fill: var(--destaque-escuro); font-weight: 700; font-size: 12.5px; }
+  .graf-ret .p-neg { fill: var(--erro); stroke: var(--superficie); stroke-width: 2; }
+  .graf-ret .guia { stroke: var(--texto-3); stroke-width: 1; }
+  .graf-ret .p-guia { fill: var(--superficie); stroke: var(--destaque); stroke-width: 2.5; } .graf-ret .p-guia.neg { stroke: var(--erro); }
+  .graf-ret .captura { fill: transparent; cursor: crosshair; }
+  .graf-ret.anima .linha-pos, .graf-ret.anima .linha-neg { stroke-dasharray: 1; stroke-dashoffset: 1; animation: traca 1000ms var(--ease-chegada) 120ms forwards; }
+  .graf-ret.anima .area-pos, .graf-ret.anima .area-neg { animation: painel-entra 600ms var(--ease-chegada) 500ms both; }
+  .graf-ret .meta { stroke: var(--bronze); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .graf-ret .rot-meta { text-anchor: end; fill: var(--bronze-escuro); font-weight: 700; font-size: 11.5px; }
+  .graf-ret .limite { stroke: var(--bronze); stroke-width: 1.5; stroke-dasharray: 3 4; }
+  .graf-ret .rot-limite { fill: var(--bronze-escuro); font-weight: 700; font-size: 11.5px; }
+  .cen-wrap { overflow-x: auto; max-width: 100%; }
+  .sim-tempo > *, .bloco-ret { min-width: 0; }
+  .cenarios { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cenarios th, .cenarios td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--borda); white-space: nowrap; }
+  .cenarios thead th { font-size: 13px; font-weight: 650; color: var(--texto-2); vertical-align: bottom; }
+  .cenarios thead th small { display: block; font-size: 11px; font-weight: 600; color: var(--bronze-escuro); text-transform: uppercase; letter-spacing: .04em; }
+  .cenarios tbody th { text-align: left; font-weight: 500; color: var(--texto-2); }
+  .cenarios .objetivo-col { background: #F7F1E7; }
+  .cenarios .objetivo { background: var(--bronze-claro); color: var(--texto); border-radius: 8px 8px 0 0; }
+  .cenarios b.bom { color: var(--sucesso); } .cenarios b.ruim { color: var(--erro); }
+  .cenarios .sim { color: var(--sucesso); font-weight: 650; } .cenarios .nao { color: var(--erro); font-weight: 650; }
+  .cenarios tbody tr:last-child th, .cenarios tbody tr:last-child td { border-bottom: 0; }
+  .leitura-curva { margin: 6px 0 0; font-size: 13.5px; color: var(--texto-2); min-height: 20px; }
+  .leitura-curva b { color: var(--texto); }
+  .tempo-vazio { display: grid; justify-items: start; gap: 8px; padding: 24px; border: 1px dashed var(--borda-forte); border-radius: 10px; max-width: 560px; }
+  .tempo-vazio b { font-size: 16px; } .tempo-vazio span { color: var(--texto-2); font-size: 14px; }
+  @media (max-width: 760px) {
+    .linha-op { grid-template-columns: 1fr; gap: 14px; }
+    .linha-op li { padding: 0 0 0 28px; }
+    .linha-op li::before { top: 16px; bottom: -14px; left: 7px; right: auto; width: 2px; height: auto; }
+    .linha-op li.lo-mes::before { background: repeating-linear-gradient(180deg, var(--bronze) 0 6px, transparent 6px 10px); }
+    .faixa-ret { grid-template-columns: 1fr 1fr; }
+    .faixa-ret .st:nth-child(3) { border-left: 0; }
+    .faixa-ret .st:nth-child(n+3) { border-top: 1px solid var(--borda); }
+  }
   .ajuda-btn { appearance: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--borda-forte); background: var(--superficie);
                color: var(--texto-3); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; line-height: 1; }
   .ajuda-btn[aria-expanded="true"] { background: var(--destaque); border-color: var(--destaque); color: #fff; }
   #painel-simular .ajuda-btn[aria-expanded="true"] { background: var(--sucesso); border-color: var(--sucesso); }
   /* top:16px ficava atrás da .ficha-fixa (~48px, z-index 30) ao rolar — mesmo ajuste que .inv-doc já usa (achado 25/11) */
-  .cartao-resultado { border: 2px solid var(--sucesso); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); }
+  .cartao-resultado { border: 2px solid var(--sucesso); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; }
+  .sim-dir { display: grid; gap: 14px; align-content: start; position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); }
   .cartao-resultado small { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); font-weight: 650; }
   /* para onde vai o dinheiro: barra empilhada com legenda */
   .barra-dinheiro { display: grid; gap: 8px; margin-top: 6px; }
@@ -934,6 +1037,41 @@
   .resumo-financ { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--texto-2); }
   .resumo-financ b { color: var(--texto); font-weight: 650; }
   .pode-dar.vazio { background: #f5f7f4; }
+  /* faixa "Seu investimento e sua meta" (embaixo, na largura toda da sub-aba) */
+  .invest-meta { display: grid; gap: 12px; padding: 14px 16px; border: 2px solid var(--borda); border-radius: 12px; background: var(--superficie);
+                 transition: border-color var(--t-camada) var(--ease-saida); }
+  .invest-meta.bate { border-color: var(--sucesso); }
+  .invest-meta.nao-bate { border-color: var(--erro); }
+  .invest-meta h4 { margin: 0; font-size: 15px; }
+  .im-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 0; }
+  .im-cel { display: grid; gap: 3px; align-content: start; padding: 4px 16px; }
+  .im-cel { padding: 0 12px; }
+  .im-cel:nth-child(odd) { padding-left: 0; }
+  .im-cel:nth-child(2) { border-left: 1px solid var(--borda); }
+  .im-meta, .im-resultado { grid-column: 1 / -1; padding: 10px 0 0 !important; border-top: 1px solid var(--borda); }
+  .im-meta { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; }
+  .im-meta label { grid-column: 1; } .im-meta .entrada-unidade { grid-column: 2; grid-row: 1 / span 2; }
+  .im-meta > span { grid-column: 1; }
+  .im-resultado { border-top: 0; padding-top: 0 !important; }
+  .im-cel small { font-size: 11.5px; color: var(--texto-3); text-transform: uppercase; letter-spacing: .04em; }
+  .im-cel > b { font-family: var(--mono); font-size: 19px; font-weight: 700; }
+  .im-cel > span { font-size: 12.5px; color: var(--texto-3); }
+  .im-meta .entrada-unidade { width: 104px; }
+  .im-meta .entrada-unidade input { font-size: 18px; font-weight: 650; padding: 6px 8px; }
+  .im-resultado .pode-dar { margin: 0; }
+  .im-resultado .pode-dar b { font-size: 22px; }
+  .invest-meta.nao-bate .pode-dar:not(.ruim) { background: var(--erro-fundo); }
+  .invest-meta.nao-bate .pode-dar:not(.ruim) small, .invest-meta.nao-bate .pode-dar:not(.ruim) b { color: var(--erro); }
+  #sim-meta-regua:empty { display: none; }
+  .bd-pontas { display: flex; justify-content: space-between; font-size: 12px; color: var(--texto-3); margin-top: -2px; }
+  .bd-pontas .bom { color: var(--sucesso); font-weight: 650; } .bd-pontas .ruim { color: var(--erro); font-weight: 650; }
+
+  /* meta de retorno no cartão: a pergunta e, logo abaixo, o lance máximo e a régua */
+  .meta-lance { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--borda); }
+  .ml-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ml-linha label { font-size: 14.5px; font-weight: 650; }
+  .ml-linha .entrada-unidade { width: 110px; flex: none; }
+  .ml-dica { margin: 0; font-size: 13px; color: var(--texto-3); }
   .falta { display: grid; gap: 2px; background: var(--alerta-fundo); border-radius: 8px; padding: 12px; }
   .falta small { color: var(--alerta); } .falta b { font-size: 19px; } .falta span { font-size: 14px; color: var(--texto-2); }
   .investe { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--texto-2); }
@@ -971,7 +1109,7 @@
 
   @media (max-width: 900px) {
     .sim-grade { grid-template-columns: minmax(0, 1fr); }
-    .cartao-resultado { position: static; }
+    .cartao-resultado, .sim-dir { position: static; }
     .checklist { grid-template-columns: minmax(0, 1fr); }
     .fatos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -3433,13 +3571,6 @@ function blocoAnexos(d, tipoFixo) {
 const PERGUNTAS = [
   { chave: "lance", texto: "Quanto você vai dar de lance?" },
   { chave: "valor_venda", texto: "Por quanto acha que vende?" },
-  { chave: "modalidade_compra", texto: "Como vai pagar o lance?" },
-  { chave: "meta_roi_pct", texto: "Quanto quer ganhar, no mínimo?" },
-];
-const GRUPOS_CUSTO = [
-  { titulo: "Taxas da compra", chaves: ["comissao_leiloeiro_pct", "itbi_pct", "registro_pct"] },
-  { titulo: "Custos até vender", chaves: ["debitos", "desocupacao", "reforma_m2", "area_reforma", "custo_mensal", "prazo_meses"] },
-  { titulo: "Na venda", chaves: ["corretagem_pct", "ir_pct"] },
 ];
 const NOME_OPCAO = {
   modalidade_compra: { vista: "À vista", parcelado: "Parcelado (judicial)", financiado: "Financiado (banco)" },
@@ -3489,28 +3620,12 @@ function atualizarVisibilidadeFinanciamento() {
   // aqui; isso só garante que ele continue aberto (ex.: reabrindo a ficha com um financiamento salvo).
   if (financiado) { const det = $("ajustar-custos"); if (det) det.open = true; }
 }
-function linhaCusto(d, p, inicial, campos) {
-  const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false);
-  const idAjuda = `aj-${p.chave}`;
-  const ajuda = el("div", { class: "explica", id: idAjuda, hidden: true, text: p.explicacao });
-  const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${p.rotulo}`, text: "?",
-    onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
-  return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: p.rotulo }), b, etiqueta), caixa, ajuda);
-}
 /* linha de premissa sem botão de ajuda próprio: usada em grupos que já têm uma ajuda única no cabeçalho */
-function linhaSimples(id, rotulo, caixa, etiqueta) {
-  return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: rotulo }), etiqueta), caixa);
-}
-function grupoComAjuda(id, titulo, explicacao, filhos) {
-  const idAjuda = `aj-grupo-${id}`;
-  const ajuda = el("div", { class: "explica", id: idAjuda, hidden: true, text: explicacao });
-  const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${titulo}`, text: "?",
-    onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
-  return el("div", { class: "grupo-custo", id }, el("h4", {}, el("span", { text: titulo }), b), ajuda, filhos);
-}
 function painelSimular(d) {
   const im = d.imovel;
   const inicial = { ...d.premissas_padrao, ...(d.simulacao_salva ? d.simulacao_salva.premissas : {}) };
+  // reforma agora é um total em R$ (04/12); simulação antiga com R$/m² × área vira o total equivalente
+  if (!inicial.reforma_total && inicial.reforma_m2 && inicial.area_reforma) inicial.reforma_total = Math.round(inicial.reforma_m2 * inicial.area_reforma);
   fichaEstado.salvas = d.simulacao_salva ? JSON.stringify(d.simulacao_salva.premissas) : null;
   const campos = {}, opcoes = {}, porChave = Object.fromEntries(d.premissas.map((p) => [p.chave, p]));
   const porChaveOpcao = Object.fromEntries((d.opcoes_premissas || []).map((o) => [o.chave, o]));
@@ -3532,33 +3647,77 @@ function painelSimular(d) {
       el("span", { class: "dica", text: dicas[q.chave] }));
   };
   const perguntas = el("div", { class: "perguntas" }, PERGUNTAS.slice(0, 2).map((q, i) => linhaPergunta(q, i)));
-  const perguntasCompletas = el("div", { class: "perguntas" }, PERGUNTAS.slice(2).map((q, i) => linhaPergunta(q, i + 2)));
-  const linhaFin = (p) => { const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false); return linhaSimples(id, p.rotulo, caixa, etiqueta); };
-  const linhaFinOpcao = (o) => { const { id, caixa } = entradaOpcao(o, inicial[o.chave], opcoes); return linhaSimples(id, o.rotulo, caixa); };
-  const grupoFinanciamento = grupoComAjuda("grupo-financiamento", "Financiamento",
-    "Entrada paga na arrematação; o restante é parcelado ou financiado nas parcelas seguintes, com juros e, se "
-    + "houver, correção monetária sobre o saldo devedor. SAC: parcela cai com o tempo. PRICE: parcela fixa do "
-    + "início ao fim. Se as parcelas não terminam até o prazo de venda, o saldo devedor é pago com o dinheiro da venda.",
-    [linhaFin(porChave.entrada_pct), linhaFin(porChave.parcelas),
-     linhaFinOpcao(porChaveOpcao.sistema_amortizacao),
-     linhaFin(porChave.juros_mes_pct), linhaFin(porChave.correcao_pct),
-     linhaFinOpcao(porChaveOpcao.periodo_correcao)]);
-  const custos = el("details", { class: "ajustar", id: "ajustar-custos" },
-    el("summary", {}, el("b", { text: "Conta completa" }), el("span", { text: " · como vai pagar, meta de retorno e custos" }),
-      el("span", { id: "ajustar-resumo", class: "num" })),
-    perguntasCompletas,
-    el("p", { class: "aviso-exemplo", text: "Os valores marcados como exemplo são referências a confirmar com o Ruan." }),
-    GRUPOS_CUSTO.map((g) => el("div", { class: "grupo-custo" }, el("h4", { text: g.titulo }), g.chaves.map((k) => linhaCusto(d, porChave[k], inicial, campos)))),
-    grupoFinanciamento);
+  // cada linha mostra, ao lado do campo, quanto ele vale em R$ (o "= R$" vem da própria conta, abaixo)
+  const conv = (k) => el("span", { class: "conv num", "data-conv": k });
+  const linha = (k, rotulo) => {
+    const p = { ...porChave[k], rotulo: rotulo || porChave[k].rotulo };
+    const { id, caixa, etiqueta } = entradaPremissa(d, p, inicial, campos, false);
+    const idAjuda = `aj-${k}`;
+    const ajuda = el("div", { class: "explica", id: idAjuda, hidden: true, text: p.explicacao });
+    const b = el("button", { type: "button", class: "ajuda-btn", "aria-expanded": "false", "aria-controls": idAjuda, "aria-label": `O que é: ${p.rotulo}`, text: "?",
+      onclick: (ev) => { ajuda.hidden = !ajuda.hidden; ev.currentTarget.setAttribute("aria-expanded", String(!ajuda.hidden)); } });
+    return el("div", { class: "premissa" }, el("div", { class: "rot" }, el("label", { for: id, text: p.rotulo }), b, etiqueta), caixa, conv(k), ajuda);
+  };
+  const etapa = (n, id, titulo, filhos) => el("section", { class: "etapa-conta", id: `etapa-${id}` },
+    el("h4", {}, el("span", { class: "en num", text: String(n) }), el("span", { class: "et", text: titulo }), el("span", { class: "es num", "data-etapa": id })),
+    filhos);
+  const pagar = (() => { const o = porChaveOpcao.modalidade_compra, { id, caixa } = entradaOpcao(o, inicial.modalidade_compra, opcoes);
+    return el("div", { class: "premissa larga" }, el("div", { class: "rot" }, el("label", { for: id, text: "Como vai pagar o lance" })), caixa); })();
+  const opcaoSimples = (k, rotulo) => { const o = porChaveOpcao[k], { id, caixa } = entradaOpcao(o, inicial[k], opcoes);
+    return el("div", { class: "premissa larga" }, el("div", { class: "rot" }, el("label", { for: id, text: rotulo })), caixa); };
+  // financiamento em linguagem simples; SAC/PRICE e correção ficam em "mais detalhes" (achado 04/12)
+  const grupoFinanciamento = el("div", { class: "fin-simples", id: "grupo-financiamento" },
+    linha("entrada_pct", "Entrada"), linha("parcelas", "Quantas parcelas"), linha("juros_mes_pct", "Juros ao mês"),
+    el("details", { class: "fin-mais" }, el("summary", { text: "Mais detalhes do financiamento" }),
+      opcaoSimples("sistema_amortizacao", "Tipo de parcela"), linha("correcao_pct", "Correção do saldo"),
+      opcaoSimples("periodo_correcao", "Correção aplicada")));
+  const custos = el("div", { class: "etapas-conta", id: "ajustar-custos" },
+    el("div", { class: "etapas-cab" }, el("b", { text: "A conta, na ordem em que o dinheiro sai" }),
+      el("span", { class: "dica", text: "Os valores com a etiqueta exemplo são referências: confirme antes de decidir." })),
+    etapa(1, "compra", "Comprar", [pagar, grupoFinanciamento,
+      linha("comissao_leiloeiro_pct"), linha("itbi_pct"), linha("registro_pct")]),
+    etapa(2, "unicos", "Gastos únicos para deixar pronto · pago uma vez", [linha("debitos"), linha("desocupacao"),
+      linha("reforma_total", "Quanto vai gastar com a reforma")]),
+    etapa(3, "mensal", "Todo mês até vender", [linha("custo_mensal", "Custo por mês (IPTU, condomínio, contas)"),
+      linha("prazo_meses", "Quantos meses até vender")]),
+    etapa(4, "vender", "Vender", [linha("corretagem_pct"), linha("ir_pct")]));
+  // a meta não é custo: mora no cartão do resultado, junto do "pode dar até" e da régua do lance (04/12)
+  const meta = entradaPremissa(d, porChave.meta_roi_pct, inicial, campos, false);
+  const blocoMeta = el("section", { class: "invest-meta" },
+    el("h4", { text: "Seu investimento e sua meta" }),
+    el("div", { class: "im-linha" },
+      el("div", { class: "im-cel" }, el("small", { text: "Você investe" }), el("b", { class: "num", id: "inv-total", text: "–" }),
+        el("span", { text: "tudo o que sai do bolso até vender" })),
+      el("div", { class: "im-cel" }, el("small", { text: "Por" }), el("b", { class: "num", id: "inv-prazo", text: "–" }),
+        el("span", { text: "até vender (etapa 3)" })),
+      el("div", { class: "im-cel im-meta" }, el("label", { for: meta.id }, el("small", { text: "Quer ganhar, no mínimo" })), meta.caixa,
+        el("span", { id: "inv-meta-nota", text: "de retorno sobre o investido" })),
+      el("div", { class: "im-cel im-resultado", id: "sim-meta" })),
+    el("div", { id: "sim-meta-regua" }));
   fichaEstado.campos = campos; fichaEstado.opcoes = opcoes;
   const cartao = el("aside", { class: "cartao-resultado", "aria-live": "polite" },
     el("div", { id: "sim-resultado" }),
     el("div", { class: "acoes-sim" },
       el("button", { type: "button", class: "btn btn-primario", text: "Salvar simulação", onclick: salvarSimulacao }),
       el("span", { class: "estado-salvo", id: "sim-estado" })));
-  setTimeout(() => { marcarExemplos(); atualizarVisibilidadeFinanciamento(); });
+  setTimeout(() => { marcarExemplos(); atualizarVisibilidadeFinanciamento();
+    const barra = document.querySelector(".sub-abas"); if (barra) { observarSubAbas.observe(barra); moverSubIndicador(); } });
+  const sub = fichaEstado.subSim || "lucro";
+  const ICONE_SUB = {
+    lucro: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.5-.8-1.5-1.3-2.6-1.3-1.6 0-2.7.8-2.7 2s1.2 1.6 2.8 2c1.6.4 2.8.9 2.8 2.1S13.7 16 12 16c-1.2 0-2.3-.5-2.8-1.4M12 6.5V8M12 16v1.5"/>',
+    tempo: '<path d="M4 19.5h16"/><path d="M5 16l5-5 3 3 6-6"/><path d="M15 8h4v4"/>',
+  };
+  const botaoSub = (id, texto, dica) => el("button", { type: "button", role: "tab", class: "sub-aba", id: `sub-${id}`, "aria-selected": String(sub === id),
+    "aria-controls": `sim-${id}`, title: dica, onclick: () => trocarSubSim(id) }, icone(ICONE_SUB[id]), el("span", { text: texto }));
   return el("section", { class: "painel", id: "painel-simular", role: "tabpanel", "aria-labelledby": "fa-simular", hidden: true },
-    el("div", { class: "sim-grade" }, el("div", { class: "sim-esq" }, perguntas, custos), cartao),
+    el("div", { class: "sub-abas", role: "tablist", "aria-label": "Visões da simulação", "data-ativa": sub },
+      el("span", { class: "sub-indicador", "aria-hidden": "true" }),
+      botaoSub("lucro", "Lucro líquido", "quanto sobra no bolso depois de vender"),
+      botaoSub("tempo", "Retorno no tempo", "o que muda se vender antes ou depois")),
+    el("div", { class: "sim-grade", id: "sim-lucro", role: "tabpanel", "aria-labelledby": "sub-lucro", hidden: sub !== "lucro" },
+      el("div", { class: "sim-esq" }, perguntas, custos),
+      el("div", { class: "sim-dir" }, cartao, blocoMeta)),   // resultado e meta juntos, na coluna que acompanha a rolagem
+    el("div", { class: "sim-tempo", id: "sim-tempo", role: "tabpanel", "aria-labelledby": "sub-tempo", hidden: sub !== "tempo" }),
     el("p", { class: "rodape-sim", text: "Conta fixa, não é recomendação de compra." }),
     proximo("decidir", "Próximo: decidir →"));
 }
@@ -3600,15 +3759,192 @@ async function simularAgora() {
     if (meu === fichaEstado.seqSim) { fichaEstado.ultimo = r; desenharResultado(r); atualizarStatusAbas(); }
   } catch (e) { if (meu === fichaEstado.seqSim) alvo.replaceChildren(el("div", { class: "erro-sim", role: "alert", text: e.message })); }
 }
+/* o "= R$" ao lado de cada campo e o subtotal de cada etapa, com os números da própria conta */
+function atualizarConta(r) {
+  const v = r.venda, e = r.etapas, f = r.financiamento;
+  const custo = (rot) => (r.custos.find((c) => c.rotulo.startsWith(rot)) || {}).valor;
+  const textos = {
+    comissao_leiloeiro_pct: custo("Comissão do leiloeiro"), itbi_pct: custo("ITBI"), registro_pct: custo("Escritura e registro"),
+    custo_mensal: custo("Custo mensal"), corretagem_pct: v && v.corretagem, ir_pct: v && v.ir,
+    entrada_pct: f && f.valor_entrada,
+  };
+  for (const s of document.querySelectorAll("#sim-lucro [data-conv]")) {
+    const k = s.dataset.conv;
+    let t = textos[k] != null ? `= ${rs(textos[k])}` : "";
+    if (k === "custo_mensal" && textos[k] != null) t = `× ${r.premissas.prazo_meses} meses = ${rs(textos[k])}`;
+    if (k === "parcelas" && f && f.parcela_1 != null) t = f.parcela_1 === f.parcela_ultima ? `de ${rs(f.parcela_1)}` : `de ${rs(f.parcela_1)} a ${rs(f.parcela_ultima)}`;
+    if (k === "meta_roi_pct" && r.lance_maximo != null) t = `lance até ${rs(r.lance_maximo)}`;
+    s.textContent = t;
+  }
+  const soma = (...rots) => rots.reduce((s, rot) => s + (custo(rot) || 0), 0);
+  const parcelas = custo("Parcelas pagas");
+  const sub = { compra: rs(e.compra), unicos: rs(soma("Débitos", "Desocupação", "Reforma")),
+    mensal: parcelas ? `${rs(soma("Custo mensal", "Parcelas pagas"))} com parcelas` : rs(soma("Custo mensal")),
+    vender: v ? `recebe ${rs(v.recebe)}` : "falta o valor de venda" };
+  for (const s of document.querySelectorAll("#sim-lucro [data-etapa]")) s.textContent = sub[s.dataset.etapa] || "";
+}
+/* sublinhado em tinta sob a sub-aba ativa: mede a aba e desliza até ela (transform) */
+function moverSubIndicador() {
+  const barra = document.querySelector(".sub-abas"), ind = barra && barra.querySelector(".sub-indicador");
+  const ativa = barra && barra.querySelector('.sub-aba[aria-selected="true"]');
+  if (!ind || !ativa || !ativa.offsetWidth) return;
+  ind.style.width = `${ativa.offsetWidth}px`; ind.style.transform = `translateX(${ativa.offsetLeft}px)`;
+  if (!ind.classList.contains("pronto")) requestAnimationFrame(() => ind.classList.add("pronto"));   // sem deslizar na primeira vez
+}
+const observarSubAbas = new ResizeObserver(() => moverSubIndicador());
+function trocarSubSim(id) {
+  if (fichaEstado.subSim === id && !$(`sim-${id}`).hidden) return;
+  fichaEstado.subSim = id;
+  // a folha branca desliza até a sub-aba escolhida (CSS) e o painel novo entra vindo do lado dela
+  document.querySelector(".sub-abas").dataset.ativa = id;
+  for (const b of document.querySelectorAll(".sub-aba")) b.setAttribute("aria-selected", String(b.id === `sub-${id}`));
+  moverSubIndicador();
+  const sai = $(id === "lucro" ? "sim-tempo" : "sim-lucro"), entra = $(`sim-${id}`);
+  sai.hidden = true; entra.hidden = false;
+  if (id === "tempo" && fichaEstado.ultimo) desenharTempo(fichaEstado.ultimo, true);
+  if (!movimentoReduzido()) entra.animate(
+    [{ opacity: 0, transform: `translateX(${id === "tempo" ? 18 : -18}px)` }, { opacity: 1, transform: "translateX(0)" }],
+    { duration: 320, easing: EASE_CHEGADA });
+}
+/* retorno no tempo: lucro conforme o mês da venda e o dinheiro mês a mês, com as premissas da conta */
+function desenharTempo(r, animar) {
+  const alvo = $("sim-tempo"); if (!alvo || alvo.hidden) return;
+  const v = r.venda;
+  if (!v || !r.curva_prazo) {
+    alvo.replaceChildren(el("div", { class: "tempo-vazio" },
+      el("b", { text: "Falta o valor de venda" }),
+      el("span", { text: "O retorno no tempo usa a mesma conta do lucro líquido. Responda “Por quanto acha que vende?” primeiro." }),
+      el("button", { type: "button", class: "btn btn-primario", text: "Ir para o lucro líquido", onclick: () => { trocarSubSim("lucro"); $("pr-valor_venda")?.focus(); } })));
+    return;
+  }
+  const p = r.premissas, f = r.financiamento, prazo = p.prazo_meses, curva = r.curva_prazo, fluxo = v.fluxo_caixa;
+  let acum = 0; const saldo = fluxo.map((x) => (acum += x));
+  const empatado = Math.max(0, -Math.min(...saldo));
+  const negativo = curva.find((c) => c.lucro < 0);
+  const custo = (rot) => (r.custos.find((c) => c.rotulo.startsWith(rot)) || {}).valor || 0;
+  const unicos = ["Comissão", "ITBI", "Escritura", "Débitos", "Desocupação", "Reforma"].reduce((s, k) => s + custo(k), 0);
+  const porMes = (p.custo_mensal || 0) + (f && f.parcela_1 ? f.parcela_1 : 0);
+  const W = Math.max(300, Math.min(1000, (alvo.clientWidth || 750) - 30));
+  // 1) a operação como linha do tempo: o que sai e quando, até o que entra na venda
+  const marco = (cls, titulo, valor, nota) => el("li", { class: cls }, el("i", { class: "lo-no", "aria-hidden": "true" }),
+    el("small", { text: titulo }), el("b", { class: "num", text: valor }), nota ? el("span", { text: nota }) : null);
+  const linhaOp = el("ol", { class: "linha-op", "aria-label": "A operação no tempo" },
+    marco("lo-sai", "Arremata", `− ${rs(f ? f.valor_entrada : p.lance)}`, f ? "entrada do lance" : "lance à vista"),
+    marco("lo-sai", "Taxas e gastos únicos", `− ${rs(unicos)}`, "comissão, ITBI, escritura, débitos, reforma…"),
+    marco("lo-mes", `Todo mês, por ${prazo} ${prazo === 1 ? "mês" : "meses"}`, `− ${rs(porMes)}/mês`, f ? "custos + parcela" : "IPTU, condomínio, contas"),
+    marco("lo-entra", `Vende no mês ${prazo}`, `+ ${rs(v.recebe)}`, v.saldo_devedor_na_venda ? `já descontado o saldo devedor de ${rs(v.saldo_devedor_na_venda)}` : "já sem corretagem e imposto"));
+  // 2) os números em uma faixa só
+  const stat = (rot, val, cls) => el("div", { class: "st " + (cls || "") }, el("small", { text: rot }), el("b", { class: "num", text: val }));
+  const faixa = el("div", { class: "faixa-ret" },
+    stat("Lucro no seu prazo", rs(v.lucro), v.lucro < 0 ? "ruim" : "bom"),
+    stat("Retorno", v.roi_pct == null ? "–" : `${pct.format(v.roi_pct)}%`),
+    stat("TIR ao ano", v.tir_aa_pct == null ? "–" : `${pct.format(v.tir_aa_pct)}%`),
+    stat("Dinheiro empatado no pior momento", rs(empatado)));
+  // 3) a curva do retorno conforme o mês da venda, com leitura ao passar o mouse
+  const leitura = el("p", { class: "leitura-curva num", "aria-live": "polite" });
+  const ler = (c) => { leitura.replaceChildren(el("b", { text: `Vendendo no mês ${c.mes}` }),
+    `: lucro ${rs(c.lucro)} · retorno ${c.roi_pct == null ? "–" : pct.format(c.roi_pct) + "%"}${c.tir_aa_pct != null ? ` · TIR ${pct.format(c.tir_aa_pct)}% a.a.` : ""}`); };
+  ler(curva[prazo - 1]);
+  const meta = p.meta_roi_pct;
+  // último mês em que a venda ainda bate a meta (o retorno cai a cada mês a mais)
+  let limiteMeta = null;
+  if (meta != null) { for (const c of curva) { if ((c.roi_pct ?? -Infinity) >= meta) limiteMeta = c.mes; else break; } }
+  const grafico = graficoRetorno(curva, prazo, W, animar, ler, meta, limiteMeta);
+  // cenários prontos: vendendo no mês 3, no seu objetivo, 9 e 12
+  const meses = [...new Set([3, prazo, 9, 12])].filter((m) => m >= 1 && m <= curva.length).sort((a, b) => a - b);
+  const col = meses.map((m) => curva[m - 1]);
+  const lin = (rot, f, cls) => el("tr", { class: cls || "" }, el("th", { scope: "row", text: rot }), ...col.map((c) => el("td", { class: "num" + (c.mes === prazo ? " objetivo-col" : "") }, f(c))));
+  const cenarios = el("section", { class: "bloco-ret" },
+    el("h4", {}, "E se vender em…", el("span", { class: "dica", text: "mesma conta, mudando só o mês da venda" })),
+    el("div", { class: "cen-wrap" }, el("table", { class: "cenarios" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "" }), ...col.map((c) => el("th", { scope: "col", class: c.mes === prazo ? "objetivo" : "" },
+        `${c.mes} ${c.mes === 1 ? "mês" : "meses"}`, c.mes === prazo ? el("small", { text: "seu objetivo" }) : null)))),
+      el("tbody", {},
+        lin("Recebe na venda", (c) => rs(c.recebe)),
+        lin("Gastou até lá", (c) => rs(c.investimento)),
+        lin("Lucro", (c) => el("b", { class: c.lucro < 0 ? "ruim" : "bom", text: rs(c.lucro) })),
+        lin("Retorno (ROI)", (c) => el("b", { class: (c.roi_pct ?? 0) < 0 ? "ruim" : "", text: c.roi_pct == null ? "–" : `${pct.format(c.roi_pct)}%` })),
+        meta != null ? lin(`Bate a meta de ${pct.format(meta)}%?`, (c) => (c.roi_pct ?? -Infinity) >= meta ? el("span", { class: "sim", text: "✓ sim" }) : el("span", { class: "nao", text: "✕ não" })) : null))));
+  alvo.replaceChildren(
+    el("section", { class: "bloco-ret" }, el("h4", { text: "A operação, do lance à venda" }), linhaOp),
+    faixa,
+    el("section", { class: "bloco-ret" },
+      el("h4", {}, "Retorno se vender no mês…",
+        el("span", { class: "dica", text: [
+          meta != null ? (limiteMeta ? `bate a sua meta de ${pct.format(meta)}% vendendo até o mês ${limiteMeta}` : `não bate a meta de ${pct.format(meta)}% nem vendendo no 1º mês`) : null,
+          negativo ? `vira prejuízo a partir do mês ${negativo.mes}` : `dá lucro em todos os ${curva.length} meses`].filter(Boolean).join(" · ") })),
+      grafico, leitura,
+      meta == null ? el("p", { class: "ml-dica", text: "Informe quanto quer ganhar (no Lucro líquido) para ver no gráfico até quando dá para vender batendo a meta." }) : null),
+    cenarios);
+}
+const NS_SVG = "http://www.w3.org/2000/svg";
+function graficoRetorno(curva, prazo, W, animar, ler, meta, limiteMeta) {
+  const H = 250, E = 50, D = 18, T = 26, B = 30, n = curva.length;
+  const vals = curva.map((c) => c.roi_pct ?? 0);
+  const max = Math.max(5, ...vals, meta ?? 0) * 1.05, min = Math.min(0, ...vals), amp = max - min;
+  const x = (i) => E + i / (n - 1) * (W - E - D), y = (v) => T + (max - v) / amp * (H - T - B);
+  const pts = vals.map((v, i) => [x(i), y(v)]);
+  const linha = pts.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
+  const y0 = y(0);
+  const area = `${linha} L${x(n - 1).toFixed(1)},${y0.toFixed(1)} L${x(0).toFixed(1)},${y0.toFixed(1)} Z`;
+  const fmt = (v) => `${Math.round(v)}%`;
+  let m = `<defs><clipPath id="acima"><rect x="0" y="0" width="${W}" height="${y0.toFixed(1)}"/></clipPath>` +
+          `<clipPath id="abaixo"><rect x="0" y="${y0.toFixed(1)}" width="${W}" height="${H}"/></clipPath></defs>`;
+  m += `<line class="grade" x1="${E}" x2="${W - D}" y1="${y(max).toFixed(1)}" y2="${y(max).toFixed(1)}"/>`;
+  m += `<text class="rot-y" x="${E - 8}" y="${(y(max) + 4).toFixed(1)}">${fmt(max)}</text>`;
+  m += `<line class="zero" x1="${E}" x2="${W - D}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}"/><text class="rot-y" x="${E - 8}" y="${(y0 + 4).toFixed(1)}">0%</text>`;
+  if (min < 0) m += `<text class="rot-y" x="${E - 8}" y="${(y(min) + 4).toFixed(1)}">${fmt(min)}</text>`;
+  m += `<path class="area-pos" clip-path="url(#acima)" d="${area}"/><path class="area-neg" clip-path="url(#abaixo)" d="${area}"/>`;
+  m += `<path class="linha-pos" clip-path="url(#acima)" pathLength="1" d="${linha}"/><path class="linha-neg" clip-path="url(#abaixo)" pathLength="1" d="${linha}"/>`;
+  curva.forEach((c, i) => { if (c.mes === 1 || c.mes % (W < 520 ? 6 : 3) === 0 || c.mes === prazo)
+    m += `<text class="rot-x${c.mes === prazo ? " forte" : ""}" x="${x(i).toFixed(1)}" y="${H - 10}">${c.mes}</text>`; });
+  const ip = prazo - 1, [px, py] = pts[ip];
+  const ladoEsq = px > W * .7;
+  m += `<line class="guia-prazo" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${py.toFixed(1)}" y2="${y0.toFixed(1)}"/>`;
+  m += `<circle class="p-prazo" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5"/>`;
+  m += `<text class="rot-prazo" x="${(px + (ladoEsq ? -10 : 10)).toFixed(1)}" y="${(py - 10).toFixed(1)}" text-anchor="${ladoEsq ? "end" : "start"}">${pct.format(vals[ip])}% · seu prazo</text>`;
+  if (meta != null) {   // a meta como linha tracejada e, se houver, o último mês que ainda bate a meta
+    const ym = y(meta);
+    m += `<line class="meta" x1="${E}" x2="${W - D}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}"/>`;
+    m += `<text class="rot-meta" x="${W - D}" y="${(ym - 6).toFixed(1)}">meta ${pct.format(meta)}%</text>`;
+    if (limiteMeta) { const xl = x(limiteMeta - 1);
+      m += `<line class="limite" x1="${xl.toFixed(1)}" x2="${xl.toFixed(1)}" y1="${T - 8}" y2="${(H - B).toFixed(1)}"/>`;
+      m += `<text class="rot-limite" x="${(xl + 6).toFixed(1)}" y="${T - 10}">vender até o mês ${limiteMeta}</text>`; }
+  }
+  const ineg = vals.findIndex((v) => v < 0);
+  if (ineg > 0) { const [nx, ny] = pts[ineg]; m += `<circle class="p-neg" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="4"/>`; }
+  m += `<line class="guia" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/><circle class="p-guia" r="4" visibility="hidden"/>`;
+  m += `<rect class="captura" x="${E}" y="0" width="${W - E - D}" height="${H}"/>`;
+  m += `<text class="rot-fim" x="${W - D}" y="${H - 10 + 14}">mês da venda →</text>`;
+  const s = document.createElementNS(NS_SVG, "svg");
+  s.setAttribute("viewBox", `0 0 ${W} ${H + 8}`); s.setAttribute("class", "graf graf-ret" + (animar ? " anima" : ""));
+  s.setAttribute("role", "img"); s.setAttribute("aria-label", `Retorno por mês de venda, do mês 1 ao ${n}. No seu prazo (mês ${prazo}): ${pct.format(vals[ip])}%.`);
+  s.innerHTML = m;
+  const guia = s.querySelector(".guia"), pg = s.querySelector(".p-guia");
+  s.querySelector(".captura").addEventListener("pointermove", (ev) => {
+    const r = s.getBoundingClientRect(), xs = (ev.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(n - 1, Math.round((xs - E) / (W - E - D) * (n - 1))));
+    guia.setAttribute("x1", pts[i][0]); guia.setAttribute("x2", pts[i][0]); guia.setAttribute("visibility", "visible");
+    pg.setAttribute("cx", pts[i][0]); pg.setAttribute("cy", pts[i][1]); pg.setAttribute("visibility", "visible");
+    pg.classList.toggle("neg", vals[i] < 0); ler(curva[i]);
+  });
+  s.querySelector(".captura").addEventListener("pointerleave", () => { guia.setAttribute("visibility", "hidden"); pg.setAttribute("visibility", "hidden"); ler(curva[ip]); });
+  return s;
+}
 function desenharResultado(r) {
   const p = r.premissas, v = r.venda, e = r.etapas;
-  $("ajustar-resumo").textContent = ` · taxas ${rs(e.taxas_compra)} + custos ${rs(e.ate_vender)}` + (fichaEstado.exemplos ? ` · ${fichaEstado.exemplos} valores de exemplo` : "");
+  atualizarConta(r);
+  desenharTempo(r);
   const alvo = $("sim-resultado");
   if (!v) {
     alvo.replaceChildren(el("div", { class: "falta" },
       el("small", { text: "Falta uma resposta" }), el("b", { text: "Por quanto acha que vende?" }),
       el("span", { text: "Responda a pergunta 2 para ver o lucro." })),
       el("div", { class: "investe num" }, el("span", { text: "Para comprar e manter até vender" }), el("b", { text: rs(r.investimento) })));
+    $("sim-meta")?.replaceChildren(el("p", { class: "ml-dica", text: "A meta precisa do valor de venda (pergunta 2)." }));
+    $("sim-meta-regua")?.replaceChildren();
+    document.querySelector(".invest-meta")?.classList.remove("bate", "nao-bate");
+    if ($("inv-total")) { $("inv-total").textContent = rs(r.investimento); $("inv-prazo").textContent = `${p.prazo_meses} meses`; }
     return;
   }
   const perda = v.lucro < 0;
@@ -3624,15 +3960,26 @@ function desenharResultado(r) {
       v.saldo_devedor_na_venda ? el("span", {}, "saldo na venda ", el("b", { text: rs(v.saldo_devedor_na_venda) })) : null));
   }
   partes.push(barraDinheiro(r));
+  const metaAlvo = $("sim-meta"), regua = $("sim-meta-regua");
+  $("inv-total").textContent = rs(r.investimento);
+  $("inv-prazo").textContent = `${p.prazo_meses} ${p.prazo_meses === 1 ? "mês" : "meses"}`;
+  $("inv-meta-nota").textContent = `de retorno em ${p.prazo_meses} ${p.prazo_meses === 1 ? "mês" : "meses"}`;
+  // borda do bloco: verde se o lance atual bate a meta, vermelha se passa do máximo (ou a meta é impossível)
+  const bloco = document.querySelector(".invest-meta");
+  bloco.classList.toggle("bate", r.lance_maximo != null && p.lance <= r.lance_maximo);
+  bloco.classList.toggle("nao-bate", p.meta_roi_pct != null && (r.lance_maximo == null || p.lance > r.lance_maximo));
   if (r.lance_maximo != null) {
     const folga = r.lance_maximo - p.lance;
-    partes.push(el("div", { class: "pode-dar" }, el("small", { text: "Pode dar até" }), el("b", { class: "num", text: rs(r.lance_maximo) }),
-      el("span", { class: "num", text: `de lance para ganhar ${pct.format(p.meta_roi_pct)}%. ` + (folga >= 0 ? `Sobra ${rs(folga)} acima do lance de ${rs(p.lance)}.` : `Seu lance está ${rs(-folga)} acima disso.`) })),
-      reguaLance(r));
+    metaAlvo.replaceChildren(el("div", { class: "pode-dar" }, el("small", { text: "Lance máximo para a meta" }), el("b", { class: "num", text: rs(r.lance_maximo) }),
+      el("span", { class: "num", text: (r.investimento_no_lance_maximo != null ? `investindo no total ${rs(r.investimento_no_lance_maximo)}. ` : "") +
+        (folga >= 0 ? `Sobra ${rs(folga)} acima do seu lance.` : `Seu lance está ${rs(-folga)} acima disso.`) })));
+    regua.replaceChildren(reguaLance(r) || "");
   } else if (p.meta_roi_pct != null) {
-    partes.push(el("div", { class: "pode-dar ruim" }, el("b", { text: "Meta fora de alcance" }), el("span", { text: "Nem com lance mínimo esse retorno é atingido com estes custos." })));
+    metaAlvo.replaceChildren(el("div", { class: "pode-dar ruim" }, el("b", { text: "Meta fora de alcance" }), el("span", { text: "Nem com lance mínimo esse retorno é atingido com estes custos." })));
+    regua.replaceChildren();
   } else {
-    partes.push(el("div", { class: "pode-dar vazio" }, el("span", { text: "Abra “Conta completa” e informe sua meta de retorno pra saber até quanto vale dar de lance." })));
+    metaAlvo.replaceChildren(el("p", { class: "ml-dica", text: "Diga quanto quer ganhar e a conta mostra o lance máximo que ainda bate essa meta." }));
+    regua.replaceChildren();
   }
   const linha = (sinal, rot, val, cls) => el("li", { class: cls || "" }, el("span", { text: rot }), el("b", { class: "num", text: `${sinal} ${rs(Math.abs(val))}` }));
   const pick = (rot) => r.custos.find((c) => c.rotulo.startsWith(rot))?.valor || 0;
@@ -3648,7 +3995,7 @@ function desenharResultado(r) {
   const antes = fichaEstado.numerosSim || {};
   const agora = { lucro: v.lucro, lance: r.lance_maximo };
   contarAte(alvo.querySelector(".lucro b"), antes.lucro, agora.lucro);
-  contarAte(alvo.querySelector(".pode-dar b.num"), antes.lance, agora.lance);
+  contarAte(document.querySelector("#sim-meta .pode-dar b.num"), antes.lance, agora.lance);
   fichaEstado.numerosSim = agora;
 }
 /* para onde vai o dinheiro da venda: uma barra só, cada custo um trecho, o lucro em verde no fim.
@@ -3658,7 +4005,7 @@ function barraDinheiro(r) {
   const trechos = [
     [f ? "Entrada" : "Lance", f ? f.valor_entrada : p.lance, "#3A4270"],
     ["Taxas da compra", e.taxas_compra, "#8C6A4A"],
-    [f ? "Custos e parcelas" : "Custos até vender", e.ate_vender, "#B8A27F"],
+    [f ? "Gastos e parcelas depois de comprar" : "Gastos depois de comprar", e.ate_vender, "#B8A27F"],
     ["Saldo devedor", v.saldo_devedor_na_venda, "#62666E"],
     ["Corretagem e imposto", (v.corretagem || 0) + (v.ir || 0), "#A9ACA6"],
   ].filter(([, x]) => x > 0);
@@ -3671,9 +4018,7 @@ function barraDinheiro(r) {
       ...trechos.map(seg),
       lucro ? el("span", { class: "bd-seg bd-lucro", style: `flex-grow:${lucro}`, title: `Lucro: ${rs(lucro)}` }) : null,
       v.lucro < 0 ? el("span", { class: "bd-venda", style: `left:${(v.valor_venda / total * 100).toFixed(1)}%`, title: "Valor da venda" }) : null),
-    el("ul", { class: "bd-legenda" },
-      ...trechos.map(([rot, x, cor]) => el("li", {}, el("i", { style: `background:${cor}` }), rot, el("b", { class: "num", text: rs(x) }))),
-      el("li", { class: v.lucro < 0 ? "ruim" : "bom" }, el("i", {}), v.lucro < 0 ? "Prejuízo" : "Lucro", el("b", { class: "num", text: rs(Math.abs(v.lucro)) }))));
+    el("div", { class: "bd-pontas num" }, el("span", { text: "custos" }), el("span", { class: v.lucro < 0 ? "ruim" : "bom", text: v.lucro < 0 ? `prejuízo ${rs(-v.lucro)}` : `lucro ${rs(v.lucro)}` })));
 }
 /* régua do lance: do lance mínimo ao máximo que ainda cumpre a meta, com o seu lance marcado */
 function reguaLance(r) {

@@ -35,6 +35,29 @@ class Conta(unittest.TestCase):
         self.assertAlmostEqual(sum(cf / (1 + tir) ** t for t, cf in enumerate(fluxos)), 0, delta=100)
         self.assertAlmostEqual((1 + tir) ** 12 - 1, v["tir_aa_pct"] / 100, delta=0.001)
 
+    def test_reforma_total_vale_no_lugar_do_m2(self):
+        # 10.000 de reforma total = mesma conta que 200/m² × 50 m²
+        r = simulador.simular({**EXEMPLO, "reforma_m2": 0, "reforma_total": 10000})
+        self.assertEqual(r["investimento"], 127500.0)
+        r2 = simulador.simular({**EXEMPLO, "reforma_total": 4000})      # informado ganha do m²
+        self.assertEqual({c["rotulo"]: c["valor"] for c in r2["custos"]}["Reforma"], 4000)
+
+    def test_curva_por_mes_de_venda(self):
+        r = simulador.simular(EXEMPLO)
+        curva = r["curva_prazo"]
+        self.assertEqual([c["mes"] for c in curva], list(range(1, 25)))
+        no_prazo = curva[11]                                               # mês 12 = o próprio prazo
+        self.assertEqual((no_prazo["lucro"], no_prazo["roi_pct"]), (r["venda"]["lucro"], r["venda"]["roi_pct"]))
+        lucros = [c["lucro"] for c in curva]
+        self.assertEqual(lucros, sorted(lucros, reverse=True))             # cada mês a mais custa o custo mensal
+        self.assertIsNone(simulador.simular({**EXEMPLO, "valor_venda": None}).get("curva_prazo"))
+        self.assertEqual((no_prazo["recebe"], no_prazo["investimento"]), (r["venda"]["recebe"], r["investimento"]))
+
+    def test_investimento_no_lance_maximo(self):
+        r = simulador.simular({**EXEMPLO, "meta_roi_pct": 20})
+        c = simulador.simular({**EXEMPLO, "lance": r["lance_maximo"]})
+        self.assertEqual(r["investimento_no_lance_maximo"], c["investimento"])
+
     def test_prejuizo_nao_gera_imposto(self):
         r = simulador.simular({**EXEMPLO, "valor_venda": 120000})
         self.assertEqual(r["venda"]["ir"], 0)

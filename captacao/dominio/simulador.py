@@ -23,6 +23,9 @@ PREMISSAS = {
               "IPTU e condomínio atrasados, conforme o edital. Preencher depois da investigação.", "custos"),
     "desocupacao": ("Desocupação", "R$", 0.0,
               "Advogado ou acordo, se o imóvel estiver ocupado.", "custos"),
+    "reforma_total": ("Reforma (total)", "R$", 0.0,
+              "Quanto você acha que vai gastar com a reforma, no total. Quando informado, vale no lugar "
+              "de reforma por m² × área.", "custos"),
     "reforma_m2": ("Reforma por m²", "R$/m²", 0.0, "Preencher conforme o estado do imóvel.", "custos"),
     "area_reforma": ("Área a reformar", "m²", None,
               "Começa na área privativa (ou total) informada pela Caixa.", "custos"),
@@ -178,7 +181,8 @@ def _conta(p: dict, lance: float) -> dict:
     leiloeiro = lance * pct("comissao_leiloeiro_pct")
     itbi = lance * pct("itbi_pct")
     registro = lance * pct("registro_pct")
-    reforma = (p["reforma_m2"] or 0) * (p["area_reforma"] or 0)
+    # o total informado vale mais que a conta por m² (achado 04/12: R$/m² × área confundia quem simula)
+    reforma = p["reforma_total"] if p.get("reforma_total") else (p["reforma_m2"] or 0) * (p["area_reforma"] or 0)
     custo_mensal = p["custo_mensal"] or 0.0
     prazo = int(p["prazo_meses"])
 
@@ -240,6 +244,20 @@ def _lance_maximo(p: dict) -> Optional[float]:
     return math.floor(lo)
 
 
+def curva_prazo(p: dict, ate: int = 24) -> list:
+    """Lucro e retorno conforme o mês da venda (1..max(ate, prazo)), com as mesmas premissas:
+    mostra até quando a venda ainda dá lucro. Só com valor de venda informado."""
+    fim = max(ate, int(p["prazo_meses"]))
+    saida = []
+    for mes in range(1, fim + 1):
+        c = _conta({**p, "prazo_meses": float(mes)}, p["lance"])
+        saida.append({"mes": mes, "lucro": round(c["lucro"], 2), "recebe": round(c["recebe"], 2),
+                      "investimento": round(c["investimento"], 2),
+                      "roi_pct": None if c["roi"] is None else round(c["roi"] * 100, 2),
+                      "tir_aa_pct": None if c["tir_aa"] is None else round(c["tir_aa"] * 100, 2)})
+    return saida
+
+
 def simular(premissas) -> dict:
     p = validar(premissas)
     avisos = []
@@ -286,8 +304,11 @@ def simular(premissas) -> dict:
                       "tir_mes_pct": None if c["tir_mes"] is None else round(c["tir_mes"] * 100, 2),
                       "tir_aa_pct": None if c["tir_aa"] is None else round(c["tir_aa"] * 100, 2),
                       "fluxo_caixa": [round(f, 2) for f in c["fluxo_caixa"]]}
+        r["curva_prazo"] = curva_prazo(p)
         if p["meta_roi_pct"] is not None:
             r["lance_maximo"] = _lance_maximo(p)
+            if r["lance_maximo"] is not None:      # quanto sai do bolso, no total, dando o lance máximo
+                r["investimento_no_lance_maximo"] = round(_conta(p, r["lance_maximo"])["investimento"], 2)
             if r["lance_maximo"] is None:
                 avisos.append("Nem com lance zero a meta de retorno é atingida com essas premissas.")
     if (p["reforma_m2"] or 0) > 0 and not p["area_reforma"]:
